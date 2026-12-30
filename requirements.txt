@@ -1,0 +1,14 @@
+# Puzzletrainer - Python-Pakete
+# Am einfachsten: python install.py (prueft auch die Versionen und holt Stockfish).
+# Von Hand: python -m pip install -r requirements.txt
+# Python 3.8 reicht. pip waehlt automatisch die neueste passende Version
+# (die neuesten FastAPI-Versionen brauchen Python 3.10).
+
+fastapi>=0.93           # Server; ab 0.93 mit Lifespan-Start
+uvicorn[standard]>=0.20 # startet den Server
+chess>=1.10,<2          # Minigames, Movetrainer, Kalkulation, PGN-Import, Puzzle-Generierung
+                        # (2.x liest PGN-Kommentare anders; der Trainer ist auf 1.x gebaut)
+
+# Optional, je nach genutzter Funktion (python install.py fragt nach):
+zstandard               # Import der komprimierten Lichess-CSV (.csv.zst)
+requests                # Lichess: Partien laden, Opening Explorer, Transfer

@@ -1,0 +1,113 @@
+Eigene 3D-Figuren fuer die 3D-Ansicht
+=====================================
+
+Jeder Satz bekommt einen eigenen Ordner:   static/pieces3d/<name>/
+(Name nur Buchstaben, Ziffern, - und _), und der Name kommt in
+static/pieces3d/sets.json, z. B.  ["chess_set"]   oder   ["chess_set", "metall"]
+Danach Seite neu laden -> "Aussehen & Ton" -> "3D-Figuren" -> "Eigene: <name>".
+
+
+Unterstuetzte Formate
+---------------------
+  GLB / glTF (.glb, .gltf) - beste Wahl, Materialien und Texturen kommen mit;
+                             auch komprimierte Dateien (Draco, Meshopt, KTX2)
+  FBX (.fbx)               - verbreitet auf Download-Seiten
+  OBJ (.obj)               - eine gleichnamige .mtl daneben liefert die Materialien
+  STL (.stl)               - nur Form, keine Farben -> Holz des Trainers;
+                             wird beim Laden weich schattiert
+Andere Formate (.blend, .max, .c4d, .3ds, .dae ...) in Blender oeffnen und als
+glTF (.glb) exportieren.
+
+Was automatisch erledigt wird
+- Hochachse: Modelle mit Z nach oben (typisch fuer 3D-Druck) werden aufgerichtet.
+- Ganzer Satz als EIN Objekt (haeufig bei STL/OBJ): wird in Einzelfiguren zerlegt.
+- Brett, Felder, Rahmen und Zubehoer im Modell werden aussortiert.
+- Figuren: ueber Namen (deutsch/englisch), sonst ueber die Form
+  (8 gleiche Bauern, Koenig am hoechsten, Springer unsymmetrisch,
+  Laeufer hoeher als Springer, Springer hoeher als Turm).
+- Weiss/Schwarz und Blickrichtung (Springer) ueber Materialien bzw. Brettseite.
+- Groesse: Koenig etwa 1,4 Felder hoch.
+Falls trotzdem etwas falsch liegt: in set.json "up", "names", "yaw",
+"knightYaw" oder "scale" setzen (siehe unten).
+
+
+VARIANTE A - eine Datei mit dem ganzen Satz (empfohlen)
+--------------------------------------------------------
+Die Datei als  set.glb / set.gltf / set.fbx / set.obj / set.stl  in den Ordner
+legen.
+Bei .gltf gehoeren die .bin-Datei und der Texturordner mit dazu (alles
+so lassen, wie es aus dem Download kommt). Statt umzubenennen geht auch:
+    set.json:  { "file": "chess_set_2k.gltf" }
+
+Der Trainer sucht sich die Figuren selbst heraus:
+  - ueber die Objektnamen (King/Koenig, Queen/Dame, Rook/Turm, Bishop/Laeufer,
+    Knight/Springer, Pawn/Bauer; Farbe ueber white/weiss/black/schwarz),
+  - sonst ueber die Form (8 gleiche Bauern, Koenig am hoechsten,
+    Springer unsymmetrisch, Laeufer hoeher als Turm),
+  - Farbe und Blickrichtung ueber Materialnamen/-helligkeit bzw. Brettseite.
+Das Brett und anderes Zubehoer im Modell wird ignoriert.
+Wenn beide Farben im Modell sind, werden dessen eigene Materialien und
+Texturen benutzt (Marmor bleibt Marmor).
+
+Beispiel Poly Haven "Chess Set" (CC0, https://polyhaven.com/a/chess_set):
+  1. Als glTF in 1k oder 2k herunterladen (4k ist unnoetig schwer) und entpacken.
+  2. Den ganzen Inhalt nach static/pieces3d/chess_set/ kopieren.
+  3. static/pieces3d/chess_set/set.json anlegen mit
+         { "label": "Poly Haven Marmor", "file": "chess_set_2k.gltf" }
+     (Dateinamen so eintragen, wie er im Download heisst.)
+  4. sets.json:  ["chess_set"]
+
+Erkennt er eine Figur nicht, steht in "Aussehen & Ton" eine Meldung mit
+allen gefundenen Objektnamen. Dann in set.json zuordnen, z. B.:
+    { "names": { "king": "Object_12", "knight": "Horse" } }
+Was erkannt wurde, steht in der Browser-Konsole (F12): "Satz '...' erkannt: ...".
+
+
+VARIANTE B - sechs Einzeldateien
+--------------------------------
+    king.glb  queen.glb  rook.glb  bishop.glb  knight.glb  pawn.glb
+(oder alle sechs als .fbx / .obj / .stl - das Format wird an
+king.* erkannt; alle sechs muessen dasselbe Format haben)
+Ein Modell je Figur genuegt (gilt fuer Weiss und Schwarz, Holzmaterial des
+Trainers). Vorderseite des Modells = +Z (glTF-Standard).
+
+
+Weitere Einstellungen in set.json (alle optional)
+-------------------------------------------------
+    "label": "Mein Satz"       Anzeigename
+    "file": "x.gltf"           Satzdatei (Variante A), sonst set.glb / set.gltf
+    "names": { ... }           Rolle -> Objektname (Teil des Namens genuegt)
+    "materials": "own"|"wood"  eigene Materialien behalten oder Trainer-Holz
+    "white": "#e2b26c"         Holzfarbe Weiss (bei "wood")
+    "black": "#3b271a"         Holzfarbe Schwarz (bei "wood")
+    "scale": 0.02              fester Massstab statt Automatik
+                               (Automatik: Koenig ~1,4 Felder hoch)
+    "yaw": 0                   alle Figuren um so viele Grad drehen
+    "knightYaw": 90            nur die Springer zusaetzlich drehen
+    "up": "z"                  Hochachse festlegen statt Automatik ("y", "z", "x", "-z", "-y")
+    "ext": "stl"               Format der sechs Einzeldateien festlegen
+
+Laedt ein Satz nicht, schaltet die Ansicht auf "Klassik" zurueck und
+zeigt den Grund in "Aussehen & Ton".
+Hinweis: Der Trainer probiert die moeglichen Dateinamen der Reihe nach durch.
+Im Server-Log erscheinen dabei einige 404 - das ist normal. Wer das vermeiden
+will, traegt in set.json "file" (Variante A) bzw. "ext" (Variante B) ein.
+
+Mitgelieferte Saetze (Standard)
+-------------------------------
+Ein Eintrag in sets.json kann statt des blossen Namens auch so aussehen:
+    { "id": "martys_set", "label": "Martys Set", "standard": true }
+"standard": true heisst: Der Satz gehoert zum Trainer und wird mit ausgeliefert
+(beta_build.py packt static/ komplett). In "Aussehen & Ton" -> "3D-Figuren"
+steht er dann unter seinem Namen, ohne "Eigene:" davor.
+
+Private Saetze (fremdes Design, nicht weitergeben)
+-------------------------------------------------
+Saetze, die nur privat benutzt werden duerfen, stehen NICHT in sets.json, sondern in
+    static/pieces3d/sets_privat.json     z. B.  [{ "id": "mein_satz", "label": "Mein Satz (privat)" }]
+Der Trainer liest beide Listen. beta_build.py packt weder sets_privat.json noch die dort
+genannten Ordner ein.
+
+martys_set  "Martys Set" - Martys eigener Holzsatz in 3D (Ahorn hell,
+            schwarz gebeizt). Standard-3D-Satz fuer den Export, seit 29.12.2026.
+            Dateien und Herkunft: static/pieces3d/martys_set/LIESMICH.txt

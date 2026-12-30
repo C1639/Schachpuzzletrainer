@@ -1,0 +1,33 @@
+Figurensaetze in diesem Ordner
+==============================
+
+Quelle: Lichess (lichess-org/lila), Ordner public/piece/, Stand
+3780969d3963b849001e09d28c403aa509d0464c. Die Angaben zu Urheber und Lizenz
+stammen aus der Datei COPYING.md desselben Stands. Die Dateien sind unveraendert.
+
+  Ordner     Urheber                      Lizenz
+  ---------  ---------------------------  -----------------------------------
+  cburnett   Colin M.L. Burnett           GPLv2+      lizenzen/GPL-2.0.txt
+  merida     Armando Hernandez Marroquin  GPLv2+      lizenzen/GPL-2.0.txt
+  fantasy    Maurizio Monge               MIT         lizenzen/MIT-fantasy.txt
+  letter     usolando                     AGPLv3+     lizenzen/AGPL-3.0.txt
+  pixel      therealqtpi                  AGPLv3+     lizenzen/AGPL-3.0.txt
+
+Diese fuenf Saetze duerfen mit dem Projekt weitergegeben werden, solange die
+Lizenztexte und diese Datei dabei bleiben.
+
+NICHT in diesem Ordner, weil nicht frei weitergebbar (laut COPYING.md):
+  alpha                                             "free for personal non commercial use"
+  maestro, staunty, cardinal, gioco, california, horsey   CC BY-NC-SA 4.0 (keine kommerzielle Nutzung)
+Der Trainer bietet diese Saetze nur an, wenn im Projektordner die Datei
+online_inhalte.txt liegt, und laedt sie dann aus dem Netz.
+
+Eigene Saetze: Ordner static/pieces/<name>/ mit wK.svg ... bP.svg anlegen.
+
+Eigener Satz dieses Projekts (kein Lichess-Satz, nicht aus den Saetzen oben abgeleitet):
+  geister    Geister-Figuren nach dem Programm-Icon, fuer dieses Projekt neu gezeichnet
+             (Dezember 2026, mit KI erstellt). Keine fremde Lizenz.
+
+Das Programm-Icon (Originalbild; puzzletrainer.ico und static/favicon.ico), auf dem die
+Geister-Figuren beruhen, ist urheberrechtlich geschuetzt: (c) 2026 Marty, alle Rechte
+vorbehalten. Keine Nutzung ausserhalb dieses Projekts ohne Zustimmung des Urhebers.

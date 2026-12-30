@@ -1,0 +1,16 @@
+Toene
+=====
+
+Der Trainer kennt zwei Varianten (Schalter: die Datei online_inhalte.txt im Projektordner).
+
+Ohne online_inhalte.txt - der Stand fuer die Veroeffentlichung:
+  Es spielen nur die freien Toene aus static/sounds/frei/ (Lichess-Tonsatz "sfx",
+  AGPLv3+, siehe frei/LIZENZ.txt). Nichts kommt aus dem Netz.
+
+Mit online_inhalte.txt - privater Gebrauch:
+  Es spielen die Lichess-Standardtoene aus dem Netz. Sie stehen unter keiner
+  freien Lizenz und liegen deshalb nicht im Projekt. Ohne Netz springt der
+  Trainer auf die freien Toene um.
+
+Andere Toene: die Dateien in static/sounds/frei/ ersetzen (gleiche Namen:
+Move.mp3, Capture.mp3, Check.mp3, GenericNotify.mp3) und frei/LIZENZ.txt anpassen.

@@ -1,0 +1,34 @@
+Emote-Bilder und -Toene
+=======================
+
+Lege deine Dateien einfach in diesen Ordner (static/emotes/).
+Die App findet sie beim Laden automatisch - kein Code noetig.
+
+NAMENSREGEL
+- Dateiname beginnt mit "shock"  -> erschrockene Variante
+  (erscheint, wenn du eine harte Matt-Aufgabe LOEST)
+- alles andere                   -> spoettische Variante
+  (erscheint beim Start solcher Aufgaben)
+
+BILDER:  .gif  .png  .webp  .jpg  .svg
+TOENE :  .mp3  .ogg  .wav   (die erste passende Datei je Variante wird genutzt)
+
+BEISPIEL
+  static/emotes/taunt-grinsen.gif
+  static/emotes/taunt-gaehnen.gif
+  static/emotes/taunt.mp3
+  static/emotes/shock-schreck.gif
+  static/emotes/shock.mp3
+
+Sind mehrere Bilder einer Variante vorhanden, wird zufaellig eines gewaehlt.
+Ist der Ordner leer, nutzt die App weiterhin die eingebauten SVG-Gesichter.
+
+Empfohlene Groesse: 128x128 bis 256x256 (wird auf 64px angezeigt).
+
+OHNE BACKEND (falls /api/emotes nicht verfuegbar ist)
+Alternativ eine Datei emotes.json in diesen Ordner legen:
+{
+  "taunt": ["/emotes/taunt-grinsen.gif"],
+  "shock": ["/emotes/shock-schreck.gif"],
+  "sounds": { "taunt": "/emotes/taunt.mp3", "shock": "/emotes/shock.mp3" }
+}

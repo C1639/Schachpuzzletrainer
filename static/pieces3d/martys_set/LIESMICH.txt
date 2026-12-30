@@ -1,0 +1,37 @@
+Martys Set
+==========
+3D-Figurensatz nach Martys eigenem Holz-Figurensatz (Ahorn hell, die dunkle
+Seite schwarz gebeizt). Von Marty abgenommen am 24.12.2026, im Trainer
+eingebaut am 29.12.2026.
+
+Standard-3D-Satz fuer den Export: Der Ordner liegt unter static/ und kommt
+damit in jedes Paket von beta_build.py.
+
+Dateien
+-------
+  figurensatz_foto.glb   der ganze Satz: 12 Figuren (6 je Farbe) mit Filz,
+                         197.806 Dreiecke, Texturen in der Datei, rund 3,9 MB
+  set.json               { "label": "Martys Set", "file": "figurensatz_foto.glb",
+                           "materials": "own" }
+                         "materials": "own" behaelt Holz und Schwarz des Satzes
+                         (Weiss und Schwarz teilen sich den Filz, deshalb
+                         wuerde die Automatik sonst das Holz des Trainers nehmen).
+Angemeldet in static/pieces3d/sets.json:
+  { "id": "martys_set", "label": "Martys Set", "standard": true }
+
+Im Trainer
+----------
+  Auswahl:   "Aussehen & Ton" -> "3D-Figuren" -> "Martys Set"
+  Massstab:  Automatik (Koenig 1,4 Felder hoch), kein "scale" gesetzt.
+  Springer:  schauen aus Sicht ihres Besitzers nach links, wie bei "Klassik".
+             Dafuer ist der weisse Springer in der Datei um die Hochachse
+             gedreht (Knoten piece_knight_white, rotation [0, 1, 0, 0]).
+
+Herkunft (zum Neu-Erzeugen)
+---------------------------
+  Skript:  claude/turniersatz/figuren.py in den Projektnotizen
+  Aufruf:  python figuren.py AUSGABE foto     (braucht numpy und Pillow)
+  Masse (Hoehe / Fuss in mm, Koenig auf 95 mm gesetzt):
+    Koenig 95,0 / 34,2   Dame 78,7 / 33,7   Laeufer 66,1 / 32,0
+    Springer 61,9 / 29,6   Bauer 47,0 / 25,7   Turm 45,6 / 31,5
+  Knoten in der Datei: piece_<pawn|rook|knight|bishop|queen|king>_<white|black>

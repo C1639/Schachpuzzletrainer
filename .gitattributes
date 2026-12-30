@@ -1,0 +1,9 @@
+# Zeilenenden: im Repository einheitlich, Startdateien passend zum System
+* text=auto
+*.bat text eol=crlf
+*.sh text eol=lf
+*.glb binary
+*.bin binary
+*.wasm binary
+*.woff2 binary
+*.mp3 binary

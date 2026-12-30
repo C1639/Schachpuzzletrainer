@@ -1,0 +1,2615 @@
+:root {
+  --ink: #14181d; --panel: #1b2027; --panel-2: #222933; --line: #2c343f;
+  --text: #e6ebf0; --muted: #8a97a6; --brass: #e0a458; --good: #63b57e; --bad: #d1685f;
+}
+* { box-sizing: border-box; }
+
+/* Global: hidden schlaegt jedes display (sonst zeigen Flex-Elemente sich trotzdem) */
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--ink); color: var(--text);
+  font-family: "Inter", system-ui, sans-serif; line-height: 1.5;
+}
+.mono { font-family: "JetBrains Mono", monospace; }
+
+.topbar {
+  max-width: 1400px; margin: 0 auto; padding: 22px 28px 0;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 28px; flex-wrap: wrap;
+}
+.brand { flex: none; }
+.eyebrow {
+  font-family: "JetBrains Mono", monospace; font-size: 12px; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--brass);
+}
+.topbar h1 {
+  font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 30px;
+  letter-spacing: -0.02em; margin: 2px 0 0;
+}
+
+/* Zwei Zonen: Brett (breiter) links, Analyse rechts, oben buendig */
+.desk {
+  max-width: 1240px; margin: 0 auto; padding: 24px 24px 64px;
+  display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+  gap: 36px; align-items: start;
+}
+@media (max-width: 900px) { .desk { grid-template-columns: 1fr; } }
+
+.panel-title { font-family: "Space Grotesk", sans-serif; font-size: 16px; font-weight: 700; margin: 0 0 14px; }
+
+/* Meta ueber dem Brett */
+.puzzle-meta { display: flex; align-items: flex-start; gap: 24px; flex-wrap: wrap; margin-bottom: 14px; }
+.meta-block { display: flex; flex-direction: column; gap: 4px; }
+.meta-label { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.hint { text-transform: none; letter-spacing: 0; opacity: .6; }
+.meta-value { font-family: "Space Grotesk", sans-serif; font-weight: 500; font-size: 18px; }
+.theme-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip {
+  font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; transition: filter .15s;
+}
+.theme-chips.blurred .chip { filter: blur(5px); user-select: none; cursor: help; }
+.theme-chips.blurred:hover .chip { filter: none; }
+
+/* Brett – bewusst groesser als der Rest */
+.board-frame { display: block; position: relative; }
+#board {
+  width: min(100%, 600px); aspect-ratio: 1 / 1;
+  border-radius: 6px; overflow: hidden; box-shadow: 0 24px 60px -22px rgba(0,0,0,.75);
+}
+
+/* Feedback + Buttons nebeneinander */
+.action-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  width: min(100%, 600px); margin-top: 16px; flex-wrap: wrap;
+}
+.feedback { margin: 0; font-weight: 500; }
+.feedback.good { color: var(--good); }
+.feedback.bad { color: var(--bad); }
+.btn-row { display: flex; gap: 10px; }
+
+.primary-btn {
+  background: var(--brass); color: #1a1206; border: none; border-radius: 6px;
+  padding: 10px 18px; font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 14px; cursor: pointer;
+}
+.primary-btn:hover { filter: brightness(1.05); }
+.ghost-btn {
+  background: transparent; color: var(--muted); border: 1px solid var(--line);
+  border-radius: 6px; padding: 9px 14px; font-size: 13px; cursor: pointer; white-space: nowrap;
+}
+.ghost-btn:hover { color: var(--text); border-color: var(--muted); }
+
+/* Steuerung */
+.controls {
+  margin-top: 24px; width: min(100%, 600px);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px;
+}
+.field-label {
+  display: block; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted); margin: 0 0 6px;
+}
+.field-label:not(:first-of-type) { margin-top: 18px; }
+
+.select, .dropdown-btn {
+  width: 100%; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px;
+  color: var(--text); padding: 9px 12px; font-size: 14px; font-family: inherit; cursor: pointer;
+}
+.select:focus { outline: 2px solid var(--brass); outline-offset: 1px; }
+
+/* Auto-Schalter */
+
+
+.auto-text { font-size: 14px; }
+.auto-text small { display: block; font-size: 11px; color: var(--muted); }
+.auto-status {
+  margin-top: 12px; padding: 8px 12px; border-radius: 6px; background: var(--panel-2);
+  border: 1px solid var(--line); font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--brass);
+}
+.tool.disabled { opacity: .35; pointer-events: none; }
+
+/* Dropdown */
+.dropdown { position: relative; }
+.dropdown-btn { display: flex; justify-content: space-between; align-items: center; }
+.dropdown-btn:hover { border-color: var(--muted); }
+.caret { color: var(--muted); font-size: 11px; }
+.dropdown-panel {
+  position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0;
+  max-height: 320px; overflow-y: auto; background: var(--panel-2);
+  border: 1px solid var(--line); border-radius: 8px; padding: 6px; box-shadow: 0 16px 40px -12px rgba(0,0,0,.7);
+}
+.theme-opt { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 6px; cursor: pointer; }
+.theme-opt:hover { background: rgba(255,255,255,.04); }
+.theme-opt input { accent-color: var(--brass); width: 15px; height: 15px; flex: none; }
+
+
+.opt-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opt-rank { font-family: "JetBrains Mono", monospace; font-size: 10px; color: var(--muted); white-space: nowrap; }
+.opt-rank b { color: var(--brass); font-weight: 600; }
+
+
+/* Doppel-Slider */
+.range { position: relative; height: 34px; }
+.range-track { position: absolute; top: 15px; left: 8px; right: 8px; height: 4px; background: var(--panel-2); border-radius: 2px; }
+.range-fill { position: absolute; height: 100%; background: var(--brass); border-radius: 2px; }
+.range input[type="range"] {
+  position: absolute; top: 0; left: 0; width: 100%; height: 34px; margin: 0;
+  background: none; pointer-events: none; -webkit-appearance: none; appearance: none;
+}
+.range input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; pointer-events: auto; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--brass); border: 2px solid var(--ink); cursor: pointer;
+}
+.range input[type="range"]::-moz-range-thumb {
+  pointer-events: auto; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--brass); border: 2px solid var(--ink); cursor: pointer;
+}
+
+
+/* Analyse-Panels */
+.analysis-col { display: flex; flex-direction: column; gap: 24px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+#radar svg { width: 100%; height: auto; display: block; }
+.radar-grid { fill: none; stroke: var(--line); }
+.radar-spoke { stroke: var(--line); }
+.radar-area { fill: rgba(90,168,239,.28); stroke: #5aa8ef; stroke-width: 2; }
+
+.radar-axis-label { fill: var(--text); font-family: "Inter", sans-serif; font-size: 11px; }
+.radar-ring-label { fill: var(--muted); font-family: "JetBrains Mono", monospace; font-size: 9px; }
+.radar-empty { color: var(--muted); font-size: 13px; }
+
+.stats-head { display: flex; align-items: baseline; justify-content: space-between; }
+.overall { font-size: 13px; color: var(--muted); }
+
+.ledger-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ledger-table th {
+  text-align: left; font-size: 10px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--muted); font-weight: 500; padding: 0 0 8px; border-bottom: 1px solid var(--line);
+}
+.ledger-table th.num, .ledger-table td.num { text-align: right; font-family: "JetBrains Mono", monospace; }
+.ledger-table td { padding: 9px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.ledger-table tr:last-child td { border-bottom: none; }
+.lt-theme { font-family: "JetBrains Mono", monospace; font-size: 12px; }
+.lt-bar { height: 5px; background: var(--panel-2); border-radius: 3px; overflow: hidden; margin-top: 5px; }
+.lt-bar-fill { height: 100%; border-radius: 3px; }
+.ledger-empty { font-size: 13px; color: var(--muted); }
+
+.ghost-btn:disabled { opacity: .4; cursor: default; border-color: var(--line); color: var(--muted); }
+
+/* Link-Button unter Datenbank */
+.link-btn {
+  background: none; border: none; color: var(--brass); cursor: pointer;
+  font-size: 13px; padding: 8px 0 0; font-family: inherit;
+}
+.link-btn:hover { text-decoration: underline; }
+
+/* Overlay / Modal fuer den Generator */
+.overlay {
+  position: fixed; inset: 0; z-index: 100; background: rgba(5,7,10,.72);
+  display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow-y: auto;
+}
+/* WICHTIG: sonst ueberschreibt display:flex das hidden-Attribut */
+.overlay[hidden] { display: none; }
+.modal {
+  position: relative; width: 100%; max-width: 440px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 24px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.8);
+}
+.modal-close {
+  position: absolute; top: 12px; right: 14px; background: none; border: none;
+  color: var(--muted); font-size: 24px; line-height: 1; cursor: pointer;
+}
+.modal-close:hover { color: var(--text); }
+.modal-note { font-size: 12px; color: var(--muted); margin: 0 0 16px; }
+.gen-hint { font-size: 11px; color: var(--muted); margin: 4px 0 0; line-height: 1.35; }
+.gen-perf { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; }
+.gen-perf label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.gen-perf input, .gen-check input { accent-color: var(--brass); width: 15px; height: 15px; }
+.gen-check { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 18px 0 4px; cursor: pointer; }
+.wide-range { width: 100%; accent-color: var(--brass); margin: 2px 0 0; }
+.modal .primary-btn { margin-top: 20px; width: 100%; padding: 11px; }
+.gen-log {
+  margin: 16px 0 0; max-height: 200px; overflow-y: auto; white-space: pre-wrap;
+  background: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 12px;
+  font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--muted);
+}
+
+/* Herkunfts-Marker am Puzzle */
+.marker-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.marker {
+  font-size: 11px; border-radius: 999px; padding: 3px 10px; border: 1px solid transparent;
+}
+.marker.mine { color: var(--brass); border-color: rgba(224,164,88,.45); }
+.marker.opponent { color: var(--bad); border-color: rgba(209,104,95,.45); }
+.marker.found { color: var(--good); border-color: rgba(99,181,126,.45); }
+.marker.missed { color: var(--muted); border-color: var(--line); }
+.marker.defensive { color: #7fa9d4; border-color: rgba(127,169,212,.45); }
+#tag-filter-wrap { margin-top: 14px; }
+
+/* Test-Lauf */
+.test-bar {
+  display: flex; align-items: center; gap: 12px;
+  width: min(100%, 600px); margin-top: 14px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px;
+}
+.test-bar .mono { font-size: 12px; color: var(--brass); white-space: nowrap; }
+.test-track { flex: 1; height: 5px; background: var(--panel-2); border-radius: 3px; overflow: hidden; }
+.test-fill { height: 100%; background: var(--brass); border-radius: 3px; width: 0; transition: width .3s; }
+
+/* Testergebnis: Balken je Motiv */
+.tchart { display: flex; flex-direction: column; gap: 9px; margin: 4px 0 20px; }
+.trow { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
+.tname { font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.tcrown { font-size: 14px; }
+.televo { font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--brass); }
+.tbar { grid-column: 1 / -1; height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; }
+.tbar span { display: block; height: 100%; border-radius: 3px; }
+.trow.best .tname { color: var(--brass); font-weight: 600; }
+.modal .ledger-table { margin-top: 6px; }
+
+/* Stufen-Marker */
+#level-badge {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
+  padding: 12px 14px; margin-bottom: 12px;
+}
+
+.badge-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.badge-name { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 15px; }
+.badge-sub { font-size: 11px; color: var(--muted); }
+.badge-elo { margin-left: auto; font-family: "JetBrains Mono", monospace; font-size: 15px; }
+.level-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.level-chip {
+  font-size: 11px; border-radius: 999px; padding: 3px 9px;
+  border: 1px solid var(--line); display: flex; align-items: center; gap: 5px;
+}
+.level-chip i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; font-style: normal; }
+.level-chip b { font-family: "JetBrains Mono", monospace; font-weight: 500; font-size: 10px; color: var(--muted); }
+.level-chip.unsure { opacity: .5; }
+.lt-elo { font-family: "JetBrains Mono", monospace; }
+.lt-elo i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; }
+.tscale {
+  display: flex; height: 6px; border-radius: 3px; overflow: hidden; margin: 2px 0 14px;
+}
+.tscale span { flex: 1; }
+.tscale-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-bottom: 16px; }
+
+/* Fehlversuche unter dem Brett */
+.mistake-marks {
+  display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+  width: min(100%, 600px); margin-top: 12px;
+}
+.mm-label { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.mm-x {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 4px; font-size: 12px;
+  color: var(--bad); border: 1px solid rgba(209,104,95,.45); background: rgba(209,104,95,.10);
+}
+
+/* Rang-Liste */
+
+
+.rank-sub { font-size: 10px; color: var(--muted); font-family: "JetBrains Mono", monospace; }
+
+/* Auswertungs-Overlay */
+.modal-wide { max-width: 620px; }
+.modal-huge { max-width: min(960px, 95vw); }
+.sub-title {
+  font-family: "Space Grotesk", sans-serif; font-size: 14px; font-weight: 700;
+  margin: 22px 0 2px; padding-top: 14px; border-top: 1px solid var(--line);
+}
+#stats-overlay svg { width: 100%; height: auto; display: block; margin: 10px 0 4px; }
+.spark-line { fill: none; stroke: var(--brass); stroke-width: 2; }
+.spark-area { fill: rgba(224,164,88,.14); stroke: none; }
+.spark-axis { stroke: var(--line); }
+.spark-label { fill: var(--muted); font-family: "JetBrains Mono", monospace; font-size: 9px; }
+.spark-thr { stroke: rgba(255,255,255,.25); stroke-width: 1; stroke-dasharray: 4 3; }
+.spark-thr-label { fill: rgba(255,255,255,.45); font-size: 8px; }
+.stat-empty { font-size: 12px; color: var(--muted); margin: 10px 0; }
+.bandrow { display: grid; grid-template-columns: 92px 1fr auto; gap: 10px; align-items: center; margin: 7px 0; font-size: 12px; }
+.bandrow .mono { color: var(--muted); }
+.bandbar { height: 7px; background: var(--panel-2); border-radius: 4px; overflow: hidden; }
+.bandbar span { display: block; height: 100%; border-radius: 4px; }
+
+
+/* Schatten-Umschalter im Radar */
+.shadow-switch { display: flex; gap: 4px; }
+.shadow-switch button {
+  background: var(--panel-2); border: 1px solid var(--line); color: var(--muted);
+  border-radius: 5px; padding: 3px 8px; font-size: 11px; cursor: pointer;
+  font-family: "JetBrains Mono", monospace;
+}
+.shadow-switch button.on { color: var(--ink); background: var(--brass); border-color: var(--brass); }
+.radar-shadow { fill: rgba(230,235,240,.10); stroke: rgba(230,235,240,.35); stroke-width: 1.5; stroke-dasharray: 4 3; }
+
+/* Rang-Abzeichen im Liga-Stil */
+#level-badge {
+  display: flex; align-items: center; gap: 14px;
+  border-radius: 10px; padding: 16px; margin-bottom: 14px;
+  background: linear-gradient(135deg, var(--tier-dim, #222933), var(--panel-2));
+  border: 1px solid var(--tier-color, var(--line));
+  box-shadow: inset 0 0 30px -12px var(--tier-color, transparent);
+}
+
+.badge-name {
+  font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 19px;
+  letter-spacing: -.01em; color: var(--tier-color, var(--text));
+}
+.badge-elo { margin-left: auto; font-family: "JetBrains Mono", monospace; font-size: 20px; font-weight: 600; }
+.badge-next { height: 4px; background: rgba(255,255,255,.08); border-radius: 2px; margin-top: 7px; overflow: hidden; }
+.badge-next i { display: block; height: 100%; background: var(--tier-color, var(--brass)); border-radius: 2px; }
+
+/* Motiv-Chips kraeftig in Stufenfarbe */
+.level-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.level-chip {
+  font-size: 11px; border-radius: 6px; padding: 4px 9px; display: flex; align-items: center; gap: 6px;
+  border: 1px solid var(--c); color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent);
+}
+.level-chip b { font-family: "JetBrains Mono", monospace; font-weight: 600; font-size: 11px; }
+.level-chip.unsure { opacity: .45; }
+.level-chip .tier-mini { font-size: 9px; opacity: .75; text-transform: uppercase; letter-spacing: .06em; }
+
+/* Elo-Rueckmeldung nach dem Loesen */
+.elo-feed { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.elo-item {
+  font-family: "JetBrains Mono", monospace; font-size: 11px;
+  border: 1px solid var(--line); border-radius: 5px; padding: 3px 8px;
+}
+.elo-item.up { color: var(--good); border-color: rgba(99,181,126,.4); }
+.elo-item.down { color: var(--bad); border-color: rgba(209,104,95,.4); }
+
+
+/* ===== Kopfleiste mit Einstellungen ===== */
+.toolbar {
+  display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 16px; flex: 1; justify-content: flex-end; min-width: 320px;
+}
+.tool { display: flex; flex-direction: column; gap: 5px; }
+.tool-label {
+  font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+  display: flex; align-items: center; gap: 8px; white-space: nowrap;
+}
+.tool-val { color: var(--brass); letter-spacing: 0; font-size: 11px; }
+.tool-select {
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px;
+  color: var(--text); padding: 6px 10px; font-size: 13px; font-family: inherit;
+  cursor: pointer; min-width: 130px;
+}
+.tool-select:hover { border-color: var(--muted); }
+.tool-range { min-width: 190px; }
+.tool-range .range { height: 26px; }
+.tool-range .range-track { top: 11px; }
+.tool-range .range input[type="range"] { height: 26px; }
+
+/* Schalter */
+.switch { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 4px 0; }
+.switch input { display: none; }
+.switch-track {
+  width: 38px; height: 20px; border-radius: 10px; background: var(--panel-2);
+  border: 1px solid var(--line); position: relative; transition: background .15s, border-color .15s;
+}
+.switch-knob {
+  position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--muted); transition: left .15s, background .15s;
+}
+.switch input:checked + .switch-track { background: rgba(224,164,88,.25); border-color: var(--brass); }
+.switch input:checked + .switch-track .switch-knob { left: 20px; background: var(--brass); }
+.switch-text { font-size: 13px; white-space: nowrap; }
+
+/* Modus-Erklaerung */
+
+
+/* Ergebnisstreifen unter den Buttons - feste Hoehe, nichts springt */
+
+.elo-feed { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.mistake-marks { margin: 0; width: auto; }
+
+.auto-status { width: min(100%, 600px); }
+
+/* Rang-Leiter */
+.rank-ladder { margin: 4px 0 14px; }
+.ladder-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; }
+.ladder-bar span { flex: 1; opacity: .32; }
+.ladder-bar span.reached { opacity: 1; }
+.ladder-bar span.current { opacity: 1; box-shadow: inset 0 0 0 2px rgba(255,255,255,.55); }
+.ladder-names { display: flex; margin-top: 5px; }
+.ladder-names span {
+  flex: 1; text-align: center; font-size: 8.5px; color: var(--muted);
+  text-transform: uppercase; letter-spacing: .04em; overflow: hidden; white-space: nowrap;
+}
+.ladder-names span.current { color: var(--text); font-weight: 600; }
+.ladder-sub { font-size: 11px; color: var(--muted); margin: 8px 0 0; }
+
+/* Ausklappbare Panels */
+details.panel { padding: 0; }
+
+
+.preview { font-size: 11px; color: var(--muted); text-align: right; line-height: 1.5; }
+
+
+/* ===== Kompakte Kopfleiste ===== */
+.toolbar.compact { gap: 12px; padding: 8px 12px; }
+.toolbar.compact .tool { gap: 3px; }
+.toolbar.compact .tool-select { padding: 5px 8px; font-size: 12px; min-width: 108px; }
+.toolbar.compact .tool-range { min-width: 150px; }
+.toolbar.compact .tool-label { font-size: 9px; letter-spacing: .1em; }
+.toolbar.compact .switch-text { font-size: 12px; }
+@media (max-width: 1100px) { .toolbar { justify-content: flex-start; } }
+
+/* Schliessbare Einblendungen */
+.notice {
+  position: relative; max-width: 1400px; margin: 10px auto 0; padding: 9px 34px 9px 14px;
+  background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--brass);
+  border-radius: 8px; font-size: 12px; color: var(--muted); line-height: 1.5;
+}
+.notice { border-left-color: var(--good); color: var(--text); }
+.hint-close {
+  position: absolute; top: 6px; right: 8px; background: none; border: none;
+  color: var(--muted); font-size: 17px; line-height: 1; cursor: pointer; padding: 2px 4px;
+}
+.hint-close:hover { color: var(--text); }
+.auto-status { position: relative; padding-right: 30px; display: flex; align-items: center; }
+.auto-status .hint-close { top: 4px; }
+
+/* Analyse: Leistung | Schwaechen nebeneinander */
+
+
+.analysis-col { display: flex; flex-direction: column; gap: 20px; }
+
+/* Auswertung mit gelbem Button */
+.primary-btn.small { padding: 7px 14px; font-size: 13px; width: auto; }
+#stats-panel .stats-head { align-items: flex-start; gap: 14px; }
+#stats-panel .preview { display: block; text-align: left; margin-top: 2px; }
+
+
+/* Folgefehler-Markierung */
+.mm-x.repeat {
+  color: #d98b4a; border-color: rgba(217,139,74,.5); background: rgba(217,139,74,.12);
+}
+.mm-note { font-size: 11px; color: #d98b4a; }
+
+
+/* ===== Layout v15: Brett groesser und weiter links ===== */
+.topbar { padding: 18px 20px 0; max-width: 1560px; }
+.desk {
+  max-width: 1560px; padding: 14px 20px 64px;
+  grid-template-columns: minmax(0, 1.6fr) minmax(360px, 0.95fr);
+  gap: 28px;
+}
+#board { width: min(100%, 700px); }
+.action-row, .test-bar, .auto-status { width: min(100%, 700px); }
+.notice { max-width: 1560px; }
+@media (max-width: 1150px) { .desk { grid-template-columns: 1fr; } }
+
+/* leere Werkzeuge wirklich ausblenden (hidden-Attribut hat Vorrang) */
+.tool[hidden] { display: none !important; }
+
+/* Themen-Klappfeld breiter als der Knopf */
+#theme-dropdown .dropdown-panel { min-width: 300px; width: max-content; max-width: 380px; right: auto; }
+
+/* Analyse: alles untereinander, Radar gross */
+.analysis-col { display: flex; flex-direction: column; gap: 18px; }
+.panel-hero #radar { margin: 6px 0 2px; }
+.panel-hero .radar-axis-label { font-size: 12px; }
+.panel-hero .radar-ring-label { font-size: 10px; }
+
+/* Auswertung hervorheben */
+
+.head-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stats-head { align-items: flex-start; gap: 12px; }
+.preview { font-size: 11px; color: var(--muted); text-align: left; }
+.ghost-btn.small { padding: 5px 11px; font-size: 12px; }
+
+/* Rang-Emblem */
+.emblem-wrap { width: 58px; height: 58px; flex: none; }
+.emblem-wrap svg { width: 100%; height: 100%; display: block; }
+#level-badge { align-items: center; gap: 16px; }
+.badge-main { min-width: 0; }
+
+/* Warnung: Puzzle war schon mal falsch */
+.repeat-warn {
+  width: min(100%, 700px); margin: 0 0 10px; padding: 9px 14px;
+  background: rgba(217,139,74,.12); border: 1px solid rgba(217,139,74,.5);
+  border-left: 3px solid #d98b4a; border-radius: 8px;
+  font-size: 13px; color: #e6c9a5; display: flex; align-items: center; gap: 10px;
+}
+
+
+/* Pruefungsleiste */
+.test-bar.exam { border-color: rgba(224,164,88,.5); }
+.exam-lives { display: flex; gap: 4px; }
+.exam-lives .life { color: var(--good); font-size: 12px; }
+.exam-lives .life.lost { color: var(--line); }
+
+/* Testart waehlen */
+.choice {
+  display: flex; align-items: center; gap: 14px; padding: 14px;
+  border: 1px solid var(--line); border-radius: 8px; margin-bottom: 12px; background: var(--panel-2);
+}
+.choice-main { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.choice-title { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 15px; }
+.choice-sub { font-size: 12px; color: var(--muted); line-height: 1.45; }
+.choice-levels { display: flex; gap: 5px; margin-top: 8px; }
+.choice-levels button {
+  background: var(--ink); border: 1px solid var(--line); color: var(--muted);
+  border-radius: 5px; padding: 3px 9px; font-size: 11px; cursor: pointer;
+  font-family: "JetBrains Mono", monospace;
+}
+.choice-levels button.on { background: var(--brass); border-color: var(--brass); color: var(--ink); }
+
+/* Pruefungsstufen */
+.exam-level {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; background: var(--panel-2);
+}
+.exam-level.passed { border-color: rgba(99,181,126,.5); background: rgba(99,181,126,.08); }
+.exam-level.locked { opacity: .45; }
+.exam-lvl-name { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 15px; flex: none; }
+.exam-lvl-state { flex: 1; font-size: 12px; color: var(--muted); }
+.exam-lock { font-size: 14px; }
+.exam-verdict {
+  font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 22px;
+  padding: 12px 0 4px;
+}
+.exam-verdict.pass { color: var(--good); }
+.exam-verdict.fail { color: var(--bad); }
+
+/* Rang-Wappen oben links */
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand-emblem { width: 46px; height: 46px; flex: none; }
+.brand-emblem svg { width: 100%; height: 100%; display: block; }
+.brand-text { display: flex; flex-direction: column; }
+.brand-rank {
+  font-family: "JetBrains Mono", monospace; font-size: 11px; margin-top: 2px;
+}
+
+/* Zeitraum-Umschalter */
+.period-switch { display: flex; gap: 4px; flex: none; }
+.period-switch button {
+  background: var(--panel-2); border: 1px solid var(--line); color: var(--muted);
+  border-radius: 5px; padding: 3px 8px; font-size: 11px; cursor: pointer;
+  font-family: "JetBrains Mono", monospace;
+}
+.period-switch button.on { color: var(--ink); background: var(--brass); border-color: var(--brass); }
+
+/* Tagesbilanz */
+.today-summary {
+  display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 4px 0 12px; padding: 10px 12px;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; font-size: 12px;
+}
+.today-item { display: flex; flex-direction: column; gap: 1px; }
+.today-label { font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.today-val { font-family: "JetBrains Mono", monospace; font-size: 13px; }
+.today-val.up { color: var(--good); }
+.today-val.down { color: var(--bad); }
+
+/* Hilfe */
+.help-btn {
+  background: none; border: 1px solid var(--line); color: var(--muted);
+  width: 16px; height: 16px; border-radius: 50%; font-size: 10px; line-height: 1;
+  cursor: pointer; margin-left: 6px; padding: 0; vertical-align: middle;
+}
+.help-btn:hover { color: var(--brass); border-color: var(--brass); }
+.help-text {
+  font-size: 12px; color: var(--muted); line-height: 1.5; margin: 0 0 12px;
+  padding: 10px 12px; background: var(--panel-2); border-left: 2px solid var(--brass);
+  border-radius: 6px;
+}
+.help-text b { color: var(--text); }
+
+/* Zwei Rang-Werte */
+.rank-duo { display: flex; gap: 10px; margin-bottom: 12px; }
+.duo-card {
+  flex: 1; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--c, var(--line));
+  background: color-mix(in srgb, var(--c, var(--panel-2)) 12%, transparent);
+}
+.duo-label { font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.duo-value { font-family: "JetBrains Mono", monospace; font-size: 18px; font-weight: 600; color: var(--c, var(--text)); }
+.duo-tier { font-size: 11px; color: var(--c, var(--muted)); }
+.duo-hint { font-size: 10px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+
+
+.emblem-svg { width: 100%; height: 100%; display: block; }
+
+/* ============================================================
+   Ein-Bildschirm-Layout: alles ohne Scrollen sichtbar
+   ============================================================ */
+html, body { height: 100%; }
+body { overflow: hidden; }
+
+.topbar { padding: 12px 20px 0; }
+.topbar h1 { font-size: 24px; margin: 0; }
+.eyebrow { font-size: 10px; }
+.brand-emblem { width: 38px; height: 38px; }
+.brand-rank { font-size: 10px; }
+
+/* Modus-Hinweis nimmt keinen festen Platz mehr weg */
+
+
+.desk {
+  height: calc(100vh - 78px);
+  padding: 10px 20px 12px;
+  gap: 20px;
+  grid-template-columns: minmax(0, auto) minmax(420px, 1fr);
+  align-items: stretch;
+}
+.board-col { display: flex; flex-direction: column; min-height: 0; }
+
+/* Brett an der Bildschirmhoehe ausrichten */
+#board { width: min(100%, calc(100vh - 300px)); }
+.action-row, .test-bar, .auto-status,
+.repeat-warn, .puzzle-meta { width: min(100%, calc(100vh - 300px)); }
+
+.puzzle-meta { margin-bottom: 8px; gap: 18px; }
+.meta-value { font-size: 16px; }
+.repeat-warn { margin-bottom: 8px; padding: 6px 12px; font-size: 12px; }
+.action-row { margin-top: 10px; }
+
+
+.primary-btn { padding: 8px 14px; font-size: 14px; }
+.ghost-btn { padding: 7px 11px; font-size: 12px; }
+
+/* Analyse: eigener Scrollbereich statt Seiten-Scroll */
+.analysis-col { gap: 12px; overflow-y: auto; min-height: 0; padding-right: 4px; }
+.analysis-col::-webkit-scrollbar { width: 6px; }
+.analysis-col::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+.panel { padding: 12px 14px; }
+.panel-title { font-size: 14px; margin-bottom: 8px; }
+.preview { font-size: 10px; }
+
+/* Radar hoehenbegrenzt statt breitenfuellend */
+#radar { display: flex; justify-content: center; }
+#radar svg { width: auto; height: min(34vh, 380px); max-width: 100%; }
+.panel-hero .radar-axis-label { font-size: 11px; }
+
+/* kompaktere Tabellen und Karten */
+.ledger-table td { padding: 5px 0; }
+.ledger-table th { padding-bottom: 5px; }
+.lt-bar { height: 4px; margin-top: 3px; }
+.duo-card { padding: 8px 10px; }
+.duo-value { font-size: 16px; }
+.rank-ladder { margin: 2px 0 8px; }
+.ladder-bar { height: 8px; }
+.today-summary { padding: 8px 10px; margin: 2px 0 8px; }
+.level-chips { max-height: 22vh; overflow-y: auto; }
+
+@media (max-width: 1150px) {
+  body { overflow: auto; }
+  .desk { height: auto; grid-template-columns: 1fr; }
+  .analysis-col { overflow: visible; }
+  #board { width: min(100%, 620px); }
+  .action-row, .test-bar, .auto-status,
+  .repeat-warn, .puzzle-meta { width: min(100%, 620px); }
+}
+
+/* ===== v19: Radar eigenstaendig, Kopfleiste links, mehr Platz fuer Modus ===== */
+
+/* Radar nicht mehr an die Bildschirmhoehe gekoppelt - eigene, lesbare Groesse */
+#radar { display: block; }
+#radar svg {
+  width: min(100%, 460px);
+  height: auto;
+  max-height: none;
+  margin: 0 auto;
+}
+.panel-hero { padding: 14px 16px 10px; }
+.panel-hero .radar-axis-label { font-size: 11.5px; }
+.panel-hero .radar-ring-label { font-size: 9.5px; }
+
+/* Kopfleiste: Datenbank und Themen links, Rating breiter, Modus mit Luft */
+.toolbar { justify-content: flex-start; }
+.toolbar.compact { gap: 16px; }
+.toolbar.compact .tool-select { min-width: 130px; }
+.toolbar.compact .tool-range { min-width: 240px; flex: 0 0 auto; }
+.toolbar.compact .tool-range .tool-val { font-size: 12px; }
+.tool-auto { margin-left: auto; min-width: 190px; padding-left: 16px; border-left: 1px solid var(--line); }
+.tool-auto .switch-text { font-size: 13px; }
+
+/* Auswertung nach Test/Pruefung */
+.result-grid { display: flex; gap: 10px; margin: 10px 0 14px; }
+.result-card {
+  flex: 1; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--panel-2); text-align: center;
+}
+.result-card .rc-label { font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.result-card .rc-value { font-family: "JetBrains Mono", monospace; font-size: 18px; font-weight: 600; }
+.result-card.good .rc-value { color: var(--good); }
+.result-card.bad .rc-value { color: var(--bad); }
+.miss-list { margin: 6px 0 0; padding: 0; list-style: none; font-size: 12px; }
+.miss-list li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.miss-list li:last-child { border-bottom: none; }
+.miss-list a { color: var(--brass); text-decoration: none; }
+.miss-list a:hover { text-decoration: underline; }
+.compare-line { font-size: 12px; color: var(--muted); margin: 4px 0 10px; }
+.compare-line b { color: var(--text); }
+
+/* ===== v20: Radar mit fester Groesse, kein Flexbox ===== */
+#radar { display: block; text-align: center; }
+#radar svg {
+  display: inline-block;
+  width: 440px;          /* feste Groesse - skaliert nicht mit dem Panel */
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+}
+/* Analyse-Spalte breit genug, damit das feste Radar sicher hineinpasst */
+.desk { grid-template-columns: minmax(0, auto) minmax(500px, 1fr); }
+
+@media (max-width: 1150px) {
+  #radar svg { width: min(100%, 440px); }
+}
+
+/* ===== v21: feste Groessen fuer Brett und Radar (nichts skaliert mehr) ===== */
+:root {
+  --board-size: 600px;   /* hier aendern, wenn das Brett groesser/kleiner sein soll */
+  --radar-w: 440px;
+  --radar-h: 421px;
+}
+
+/* Brett: fest, unabhaengig von Fensterhoehe und -breite */
+#board {
+  width: var(--board-size) !important;
+  height: var(--board-size) !important;
+  aspect-ratio: auto;
+  flex: none;
+}
+.board-frame { width: var(--board-size); flex: none; }
+.action-row, .test-bar, .auto-status,
+.repeat-warn, .puzzle-meta {
+  width: var(--board-size) !important;
+}
+.board-col { flex: none; width: var(--board-size); }
+
+/* Radar: beide Maße fest, damit nichts nachrechnet */
+#radar svg {
+  width: var(--radar-w) !important;
+  height: var(--radar-h) !important;
+  flex: none;
+}
+
+/* Spalten an die festen Breiten anpassen */
+.desk { grid-template-columns: var(--board-size) minmax(500px, 1fr); }
+
+@media (max-width: 1200px) {
+  .desk { grid-template-columns: 1fr; }
+  :root { --board-size: min(92vw, 600px); }
+  #radar svg { width: min(92vw, var(--radar-w)) !important; height: auto !important; }
+}
+
+/* ============================================================
+   v23: Cockpit-Layout - Brett dominant, rechts dichte Telemetrie
+   ============================================================ */
+:root { --board-size: 660px; }
+@media (max-height: 980px) { :root { --board-size: 600px; } }
+@media (max-height: 880px) { :root { --board-size: 540px; } }
+@media (max-height: 800px) { :root { --board-size: 480px; } }
+
+.desk {
+  grid-template-columns: var(--board-size) minmax(330px, 400px);
+  gap: 16px;
+  padding: 8px 16px 10px;
+  height: calc(100vh - 72px);
+}
+.topbar { padding: 10px 16px 0; }
+
+/* Analyse: schmal, dicht, wenig Rahmen */
+.analysis-col { gap: 8px; }
+
+.panel {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  margin: 0 0 8px;
+}
+.panel-title { font-size: 12px; margin: 0 0 6px; letter-spacing: .01em; }
+.stats-head { margin-bottom: 4px; }
+
+.preview { font-size: 10px; }
+
+/* Telemetrie-Leiste: alle Kennzahlen auf einen Blick */
+.telemetry {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+  background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+}
+.tel-cell { background: var(--panel); padding: 6px 8px; }
+.tel-label { font-size: 8.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.tel-value { font-family: "JetBrains Mono", monospace; font-size: 14px; font-weight: 600; line-height: 1.25; }
+.tel-sub { font-size: 9px; color: var(--muted); font-family: "JetBrains Mono", monospace; }
+.tel-value.up { color: var(--good); }
+.tel-value.down { color: var(--bad); }
+
+/* Radar: kleiner, nur zum Mitverfolgen */
+:root { --radar-w: 300px; --radar-h: 287px; }
+.panel-hero { padding: 6px 8px 4px; }
+.panel-hero .radar-axis-label { font-size: 9.5px; }
+.panel-hero .radar-ring-label { font-size: 8px; }
+#radar-note { display: none; }
+.shadow-switch button { padding: 2px 6px; font-size: 10px; }
+
+/* Rang kompakt */
+#level-badge { padding: 8px 10px; gap: 10px; margin-bottom: 6px; }
+.emblem-wrap { width: 34px; height: 34px; }
+.badge-name { font-size: 14px; }
+.badge-sub { font-size: 9.5px; line-height: 1.35; }
+.badge-elo { font-size: 15px; }
+.rank-duo { gap: 6px; margin-bottom: 6px; }
+.duo-card { padding: 6px 8px; }
+.duo-label { font-size: 8px; }
+.duo-value { font-size: 14px; }
+.duo-tier { font-size: 9.5px; }
+.duo-hint { display: none; }
+.ladder-names span { font-size: 7px; }
+.ladder-sub { font-size: 9.5px; margin-top: 5px; }
+
+/* Schwaechen dicht */
+.ledger-table { font-size: 11.5px; }
+.ledger-table th { font-size: 8.5px; padding-bottom: 4px; }
+.ledger-table td { padding: 4px 0; }
+.lt-theme { font-size: 11px; }
+.lt-bar { height: 3px; margin-top: 2px; }
+.today-summary { padding: 6px 8px; gap: 6px 12px; font-size: 11px; }
+
+/* Elo-Chips kuerzer halten */
+.elo-item { font-size: 10px; padding: 2px 6px; }
+
+
+/* Aktionen: Training vs. Messung optisch trennen */
+.btn-row { gap: 8px; align-items: center; }
+.btn-group {
+  display: flex; gap: 6px; padding: 3px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--panel);
+}
+.btn-group .ghost-btn { border: none; background: transparent; }
+.btn-group .ghost-btn:hover { background: var(--panel-2); color: var(--text); }
+
+/* Rating-Regler kraeftiger */
+.tool-range .range-track { height: 6px; top: 10px; }
+.range input[type="range"]::-webkit-slider-thumb { width: 18px; height: 18px; }
+.range input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; }
+.tool-val {
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px;
+  padding: 1px 6px; color: var(--brass);
+}
+
+/* v24: noch dichter, damit alles auf einen Bildschirm passt */
+.panel-hero { padding: 4px 6px 2px; }
+#radar { margin: -4px 0 -6px; }
+.telemetry { margin-bottom: 2px; }
+.tel-cell { padding: 5px 7px; }
+.tel-value { font-size: 13px; }
+#rank-panel .stats-head { margin-bottom: 0; }
+#level-chips { max-height: 26vh; }
+
+/* ============================================================
+   v25: Telemetrie nicht mehr quetschen, Radar wieder lesbar
+   ============================================================ */
+
+/* Kein Zusammenstauchen mehr in der Analyse-Spalte */
+.analysis-col > * { flex: none; }
+.telemetry { flex: none !important; }
+.tel-cell { padding: 7px 8px; min-height: 46px; }
+.tel-value { font-size: 15px; }
+.tel-sub { font-size: 9.5px; }
+
+/* Radar groesser und Beschriftung in SVG-Einheiten hochziehen,
+   damit sie nach dem Verkleinern noch lesbar ist */
+:root { --radar-w: 350px; --radar-h: 335px; }
+.panel-hero .radar-axis-label { font-size: 15px; }
+.panel-hero .radar-ring-label { font-size: 11px; }
+#radar { margin: 0; }
+.panel-hero { padding: 8px 10px 6px; }
+
+/* Analyse-Spalte breiter - der Platz rechts war ungenutzt */
+.desk {
+  grid-template-columns: var(--board-size) minmax(380px, 470px);
+  max-width: calc(var(--board-size) + 470px + 40px);
+  margin: 0 auto;
+  gap: 18px;
+}
+.topbar { max-width: calc(var(--board-size) + 470px + 40px); }
+.notice { max-width: calc(var(--board-size) + 470px + 40px); }
+
+/* etwas Luft zurueck - v23/v24 war zu gedraengt */
+.panel { padding: 11px 13px; margin-bottom: 10px; }
+.panel-title { font-size: 13px; margin-bottom: 8px; }
+.ledger-table { font-size: 12px; }
+.ledger-table td { padding: 5px 0; }
+.lt-theme { font-size: 11.5px; }
+.analysis-col { gap: 10px; }
+
+/* v29: umfassende einheitliche Breite, vereinfachte Breakpoints */
+@media (max-width: 1200px) {
+  .desk, .topbar, .notice { max-width: 100%; }
+  .desk { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
+   v26: Trennwand, flachere Kopfzeile, bessere Breitennutzung
+   ============================================================ */
+:root { --analysis-w: 470px; --board-max: 820px; }
+
+/* Kopfzeile flacher */
+.topbar { padding: 6px 14px 0; max-width: none; }
+.topbar h1 { font-size: 21px; }
+.eyebrow { font-size: 9px; letter-spacing: .16em; }
+.brand-emblem { width: 32px; height: 32px; }
+.brand-rank { font-size: 10px; }
+.brand-today { font-size: 10px; font-family: "JetBrains Mono", monospace; color: var(--muted); }
+.toolbar.compact { padding: 5px 10px; gap: 12px; }
+.toolbar.compact .tool-label { font-size: 8.5px; }
+.toolbar.compact .tool-select { padding: 4px 8px; font-size: 12px; min-width: 118px; }
+.toolbar.compact .tool-range { min-width: 210px; }
+.tool-auto { min-width: 150px; padding-left: 12px; }
+
+/* Volle Breite nutzen + Trennwand */
+.desk {
+  max-width: none;
+  margin: 0;
+  padding: 6px 14px 8px;
+  grid-template-columns: minmax(0, 1fr) 10px var(--analysis-w);
+  gap: 10px;
+  height: calc(100vh - 62px);
+}
+.notice { max-width: none; margin-left: 14px; margin-right: 14px; }
+
+.splitter {
+  cursor: col-resize; display: flex; align-items: center; justify-content: center;
+  user-select: none; touch-action: none;
+}
+.splitter span {
+  width: 3px; height: 46px; border-radius: 2px; background: var(--line); transition: background .12s;
+}
+.splitter:hover span, .splitter.dragging span { background: var(--brass); }
+
+/* Brett fuellt die linke Spalte, bleibt quadratisch und passt in die Hoehe */
+:root { --board-size: min(100%, var(--board-max), calc(100vh - 240px)); }
+.board-col { width: 100%; }
+#board { width: var(--board-size) !important; height: var(--board-size) !important; }
+.action-row, .test-bar, .auto-status, .repeat-warn, .puzzle-meta {
+  width: var(--board-size) !important;
+}
+
+/* Scrollleiste dezent - moeglichst gar nicht sichtbar */
+.analysis-col { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.analysis-col::-webkit-scrollbar { width: 5px; }
+.analysis-col::-webkit-scrollbar-track { background: transparent; }
+.analysis-col::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+.analysis-col::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+.analysis-col::-webkit-scrollbar-button { display: none; }
+
+/* Mess-Knoepfe: eigene Farbe, gleiche Groesse */
+.measure-btn {
+  min-width: 84px; padding: 7px 12px; font-size: 12.5px; cursor: pointer;
+  font-family: "Space Grotesk", sans-serif; font-weight: 700;
+  color: #9fd2ea; background: rgba(90,168,239,.12);
+  border: 1px solid rgba(90,168,239,.45); border-radius: 6px;
+}
+.measure-btn:hover { background: rgba(90,168,239,.22); color: #cfe8f7; }
+.btn-group { padding: 0; border: none; background: none; gap: 8px; }
+
+/* Minimale Anzeigeform bei schmaler Analyse */
+.analysis-col.minimal .panel-hero,
+.analysis-col.minimal #stats-panel,
+.analysis-col.minimal #rank-panel { display: none; }
+.analysis-col.minimal .telemetry { grid-template-columns: repeat(2, 1fr); }
+.analysis-col.minimal .ledger-table th:nth-child(3),
+.analysis-col.minimal .ledger-table td:nth-child(3) { display: none; }
+
+/* ============================================================
+   v27: Brett-Fix (Hoehe kollabierte), Kopfleiste sortiert
+   ============================================================ */
+
+/* WICHTIG: height:100% ergab in einem Container ohne feste Hoehe = 0.
+   Jetzt ueber aspect-ratio quadratisch halten. */
+#board {
+  width: var(--board-size) !important;
+  height: auto !important;
+  aspect-ratio: 1 / 1 !important;
+}
+
+/* Kopfleiste: Datenbank abgetrennt, Modus neben Rating, rechts Optik/Erzeugen */
+.tool-db { padding-right: 14px; border-right: 1px solid var(--line); }
+.tool-auto { margin-left: 0; padding-left: 14px; border-left: 1px solid var(--line); }
+.tool-spacer { flex: 1 1 auto; min-width: 8px; }
+
+/* Titelbereich: Rang gross, Performance klein daneben */
+.brand-text { gap: 1px; }
+.brand-rank { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+.brand-perf { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--muted); }
+.brand-perf .mini-emblem { width: 15px; height: 15px; display: inline-block; }
+.brand-perf .mini-emblem svg { width: 100%; height: 100%; display: block; }
+.brand-perf b { font-family: "JetBrains Mono", monospace; font-weight: 600; }
+.brand-auto { font-size: 10px; color: var(--brass); font-family: "JetBrains Mono", monospace; margin-top: 6px; display: inline-flex; align-items: center; gap: 6px; }
+.brand-auto-bar { width: 44px; height: 5px; background: var(--panel-2); border-radius: 3px; overflow: hidden; display: inline-block; }
+.brand-auto-bar i { display: block; height: 100%; background: var(--brass); border-radius: 3px; }
+
+/* ============================================================
+   v28: Zweispaltige Analyse, Mini-Grafiken, Ziele-Ansicht
+   ============================================================ */
+
+/* Analyse bricht je nach Breite automatisch auf mehrere Spalten um */
+.analysis-col {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  align-content: start;
+  gap: 10px;
+}
+.analysis-col > * { min-width: 0; }
+.telemetry { grid-column: 1 / -1; }
+.panel { margin: 0; }
+
+/* Radar passt sich der Spalte an, bleibt aber lesbar */
+#radar svg {
+  width: min(100%, var(--radar-w)) !important;
+  height: auto !important;
+}
+.panel-hero .radar-axis-label { font-size: 16px; }
+.panel-hero .radar-ring-label { font-size: 11px; }
+
+/* Mini-Grafiken unter dem Radar */
+
+.mini { min-width: 0; }
+
+
+.mini svg { width: 100%; height: auto; display: block; }
+
+
+.stat-empty { font-size: 10px; color: var(--muted); margin: 6px 0; }
+
+/* Ziele (spielerische Schwaechen) */
+.quest-head { display: flex; justify-content: space-between; align-items: baseline; margin: 8px 0 6px; }
+.quest-title { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.quest-list { display: flex; flex-direction: column; gap: 8px; }
+.quest { display: flex; flex-direction: column; gap: 3px; }
+.quest-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+.quest-name { display: flex; align-items: center; gap: 6px; font-family: "JetBrains Mono", monospace; font-size: 11px; }
+.quest-name i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.quest-elo { font-size: 12px; font-weight: 600; }
+.quest-bar { height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; }
+.quest-bar i { display: block; height: 100%; border-radius: 3px; }
+.quest-foot { display: flex; justify-content: space-between; font-size: 9.5px; color: var(--muted); }
+
+.panel-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.panel-actions .primary-btn.small { margin-left: auto; }
+.coverage { font-size: 9px; color: var(--muted); text-transform: none; letter-spacing: 0; margin-left: 6px; }
+
+/* ============================================================
+   v29: Brett mittiger, Analyse-Kopf, groessere Mini-Grafiken
+   ============================================================ */
+
+/* Brett in seiner Spalte zentrieren */
+.board-col { align-items: center; }
+.board-col > * { align-self: center; }
+.puzzle-meta { align-self: center; }
+
+/* Analyse eingeklappt -> Brett rueckt in die Mitte */
+body.analysis-hidden .desk { grid-template-columns: 1fr; }
+body.analysis-hidden .splitter,
+body.analysis-hidden .analysis-head,
+body.analysis-hidden .analysis-col { display: none !important; }
+#analysis-show {
+  position: fixed; top: 78px; right: 12px; z-index: 40;
+}
+
+/* Kopfzeile der Analyse - auf Hoehe der Brett-Metazeile */
+.analysis-head {
+  grid-column: 1 / -1;
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 34px; margin-bottom: 2px;
+}
+.analysis-title {
+  font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted);
+}
+
+/* Tab-Leiste im Cockpit */
+.tab-bar {
+  grid-column: 1 / -1;
+  display: flex; gap: 2px; margin-bottom: 2px;
+}
+.tab-btn {
+  flex: 1; padding: 5px 4px; font-size: 10px; font-family: "Inter", system-ui, sans-serif;
+  background: var(--panel-2); border: 1px solid var(--line); color: var(--muted);
+  border-radius: 6px 6px 0 0; cursor: pointer; text-align: center;
+  letter-spacing: .02em; font-weight: 500; transition: background .12s, color .12s;
+}
+.tab-btn:hover { color: var(--text); background: var(--panel); }
+.tab-btn.on { background: var(--panel); color: var(--brass); border-bottom-color: var(--panel); font-weight: 700; }
+.tab-content[hidden] { display: none !important; }
+.tab-content { grid-column: 1 / -1; }
+
+/* Mini-Grafiken untereinander und groesser */
+
+
+/* Schwierigkeitsprofil als seitliche Balken */
+.prof-row { display: grid; grid-template-columns: 72px 1fr 64px; gap: 10px; align-items: center; margin: 4px 0; }
+.prof-label { font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--text); }
+.prof-bar { height: 10px; background: var(--panel-2); border-radius: 4px; overflow: hidden; }
+.prof-bar i { display: block; height: 100%; border-radius: 4px; }
+.prof-val { font-family: "JetBrains Mono", monospace; font-size: 12px; text-align: right; color: var(--text); }
+
+/* "Naechstes Puzzle" hervorheben, sobald geloest */
+.primary-btn.ready {
+  padding: 12px 22px; font-size: 16px;
+  box-shadow: 0 0 0 3px rgba(224,164,88,.25), 0 8px 24px -8px rgba(224,164,88,.6);
+  animation: readyPulse 1.6s ease-in-out infinite;
+}
+@keyframes readyPulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(224,164,88,.22), 0 8px 24px -8px rgba(224,164,88,.5); }
+  50%      { box-shadow: 0 0 0 6px rgba(224,164,88,.10), 0 8px 28px -8px rgba(224,164,88,.7); }
+}
+.action-row { min-height: 52px; }
+
+/* ============================================================
+   v30: Bericht, Profile, Balken immer sichtbar
+   ============================================================ */
+
+/* Bretthoehe beruecksichtigt zusaetzliche Zeilen (Warnung, Test-, Pruefungsbalken) */
+:root {
+  --board-extra: 0px;
+  --board-size: min(100%, var(--board-max), calc(100vh - 240px - var(--board-extra)));
+}
+
+/* Balken kompakt und deutlich */
+.test-bar { padding: 7px 12px; margin-top: 0; margin-bottom: 8px; }
+.test-bar .mono { font-size: 11.5px; }
+.test-track { height: 6px; }
+
+/* Profil-Auswahl */
+.tool-profile { padding-right: 12px; border-right: 1px solid var(--line); }
+
+/* Bericht */
+.report-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.report-head .panel-title { margin: 0; flex: 1; }
+#report-body .sub-title { margin-top: 18px; }
+#report-body .result-grid { flex-wrap: wrap; }
+#report-body .result-card { min-width: 88px; }
+.modal-actions { display: flex; gap: 8px; align-items: center; margin-top: 14px; }
+.modal-actions .primary-btn { margin-left: auto; width: auto; }
+
+/* Bericht: Kachelgruppen */
+
+
+.repeat-warn { position: relative; padding-right: 34px; }
+
+
+/* ============================================================
+   v34: Warnung "schon mal falsch" als Overlay-Banner ueber dem
+   Brett - belegt KEINE Layout-Hoehe mehr, damit die Buttonzeile
+   (Naechstes Puzzle) nie mehr aus dem sichtbaren Bereich rutscht.
+   ============================================================ */
+.repeat-warn {
+  position: absolute;
+  top: 8px; left: 50%; transform: translateX(-50%);
+  width: auto; max-width: calc(100% - 24px); margin: 0;
+  z-index: 6;
+  padding: 6px 34px 6px 12px;
+  font-size: 12px; line-height: 1.25;
+  background: rgba(28, 22, 16, .93);
+  border: 1px solid rgba(217, 139, 74, .65);
+  border-left: 3px solid #d98b4a; border-radius: 8px;
+  color: #f0d3ad;
+  box-shadow: 0 8px 22px -10px rgba(0, 0, 0, .8);
+  backdrop-filter: blur(2px);
+  animation: warnIn .18s ease-out;
+}
+@keyframes warnIn {
+  from { opacity: 0; transform: translate(-50%, -6px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
+}
+
+
+/* v35: Snapshot-Vergleich im Bericht */
+#report-compare-note { font-size: 11px; color: var(--muted); display: block; margin: 6px 0 0; }
+.report-head .compare-line { width: 100%; }
+.report-snap-row {
+  display: flex; align-items: center; gap: 8px; margin: 6px 0 4px;
+}
+.snap-label {
+  font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); white-space: nowrap;
+}
+.snap-select {
+  flex: 1; background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px;
+  color: var(--text); padding: 4px 6px; font-size: 11px; font-family: inherit; cursor: pointer;
+  max-width: 240px;
+}
+.snap-select:hover { border-color: var(--muted); }
+.snap-select optgroup { font-size: 11px; font-style: italic; color: var(--muted); padding: 2px 0; }
+.snap-select optgroup option { font-style: normal; color: var(--text); padding: 2px 4px; }
+
+/* v37: Konfidenz in der Lauf-Wertung (Test) */
+.tci { color: var(--muted); font-size: 10px; margin-left: 2px; }
+.tlow { color: #d98b4a; font-weight: 700; }
+
+/* ============================================================
+   v39: Schalter nebeneinander + linke Icon-Leiste am Brett
+   ============================================================ */
+.tool-auto { min-width: 260px; }
+.switch-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+
+.board-side {
+  position: absolute; left: -42px; top: 2px; z-index: 6;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.side-icon {
+  width: 30px; height: 30px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 14px; line-height: 1; cursor: default;
+  box-shadow: 0 4px 12px -5px rgba(0, 0, 0, .6);
+  animation: sideIn .15s ease-out;
+}
+.side-icon.warn { background: rgba(217, 139, 74, .16); border: 1px solid #d98b4a; color: #e6c9a5; }
+.side-icon.miss { background: rgba(200, 70, 70, .16); border: 1px solid #c05555; color: #f0b3b3; font-size: 12px; }
+@keyframes sideIn { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: scale(1); } }
+
+/* Radar expand button */
+#radar-expand { font-size: 14px; line-height: 1; padding: 0 4px; margin-left: 4px; vertical-align: middle; }
+#radar-large svg { width: 100%; height: auto; display: block; }
+#radar-large .radar-axis-label { font-size: 18px; }
+#radar-large .radar-ring-label { font-size: 13px; }
+
+#ledger, #ledger-rest { max-height: 360px; overflow-y: auto; }
+
+/* v41: Mastery 4-Felder-Ansicht */
+.mastery-svg { width: 100%; height: auto; display: block; }
+.mx-axis { stroke: rgba(255, 255, 255, .18); stroke-width: 1; stroke-dasharray: 4 4; }
+.mx-quad { fill: rgba(255, 255, 255, .30); font-size: 11px; letter-spacing: .3px; text-transform: uppercase; }
+.mx-ax { fill: var(--muted); font-size: 10px; }
+.mx-dot { fill: #e8ddc9; font-size: 11px; }
+.mx-legend { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; margin-top: 8px; font-size: 12px; }
+
+.mx-q { display: flex; gap: 10px; align-items: baseline; font-size: 13px; }
+
+
+/* Report scope buttons with longer labels */
+#report-scope button { font-size: 10px; padding: 2px 8px; white-space: nowrap; }
+
+/* Alle-button in Fehlerliste */
+#mz-mistakes .ghost-btn { margin-top: 8px; }
+
+/* v50: Collapsible sections in Auswertung */
+.collapsible { margin-bottom: 8px; }
+.collapser { cursor: pointer; -webkit-user-select: none; user-select: none; }
+.collapser .collapse-icon { font-size: 10px; margin-left: 6px; transition: transform .15s; display: inline-block; }
+.collapser.collapsed .collapse-icon { transform: rotate(-90deg); }
+.collapse-body { overflow: hidden; transition: max-height .2s ease; }
+.collapse-body.hidden { max-height: 0; }
+.collapser-head { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.collapser-head .panel-title { flex: 1; }
+
+/* ============================================================
+   v43: Fehler-Detailansicht (Zonen A / B / C)
+   ============================================================ */
+
+
+.da-row { display: grid; grid-template-columns: 100px 1fr 76px; align-items: center; gap: 8px; padding: 2px 4px; border-radius: 5px; cursor: pointer; }
+.da-row:hover { background: rgba(255, 255, 255, .05); }
+.da-row.on { background: rgba(217, 139, 74, .15); }
+
+
+.db-controls { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
+.db-grid { border-collapse: collapse; width: 100%; }
+.db-grid th { font-size: 11px; color: var(--muted); font-weight: 500; padding: 3px 5px; text-align: center; }
+.db-cell { text-align: center; font-size: 11px; padding: 6px 4px; border: 1px solid rgba(0, 0, 0, .25); cursor: pointer; }
+.db-cell em { display: block; font-style: normal; font-size: 9px; opacity: .6; }
+.db-cell.empty { color: rgba(255, 255, 255, .2); cursor: default; }
+
+
+.dc-toggle { font-size: 12px; color: var(--muted); display: inline-flex; gap: 5px; align-items: center; }
+.dc-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.dc-table th { text-align: left; color: var(--muted); font-weight: 500; padding: 4px 6px; cursor: pointer; white-space: nowrap; border-bottom: 1px solid rgba(255, 255, 255, .1); }
+.dc-table td { padding: 3px 6px; border-bottom: 1px solid rgba(255, 255, 255, .04); }
+.dc-table tr.dc-fail td { color: #e6b9b0; }
+.dc-table a { text-decoration: none; font-size: 14px; }
+
+/* v45: Nachrichten + Fortschritt — zwei gleich grosse Boxen wie Uebersicht/Analyse */
+.msg-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.msg-box {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  display: flex; flex-direction: column; min-height: 0;
+}
+.msg-box-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 12px; background: var(--panel-2); border-bottom: 1px solid var(--line);
+  border-radius: 9px 9px 0 0;
+}
+.msg-box-title {
+  font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--brass);
+  font-weight: 700;
+}
+.messages { max-height: 170px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; padding: 6px 10px; }
+#mini-history { padding: 6px 10px; }
+/* v94: Kurve waechst mit der Panelbreite. Frueher deckelte max-height die
+   Grafik, preserveAspectRatio hat sie dann mittig klein stehen lassen. */
+#mini-history svg,
+#mz-history svg { display: block; width: 100%; height: auto; max-height: none; }
+.messages:empty::before { content: "Noch keine Nachrichten."; color: var(--muted); font-size: 12px; padding: 6px 10px; }
+.msg { font-size: 12px; line-height: 1.35; padding: 2px 0; border-bottom: 1px solid rgba(255, 255, 255, .04); }
+.msg-time { color: var(--muted); font-size: 10px; margin-right: 4px; }
+.msg-good { color: #bfe0c4; }
+.msg-bad { color: #e6b9b0; }
+
+/* v46: Themen-Gruppen im Dropdown */
+.theme-group-title { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 9px 4px 3px; }
+.theme-group-title:first-child { margin-top: 2px; }
+/* ============================================================
+   FD-1-FEHLERPROFIL-GRUNDGERUEST-v1
+   Breites, hoch scrollbareres Fehlerprofil mit A/B/C/D-Fluss.
+   ============================================================ */
+body.modal-open { overflow: hidden; }
+#sec-pattern #detail-open { margin: 8px 0 12px; }
+#detail-overlay {
+  align-items: stretch;
+  padding: 16px;
+  overflow: hidden;
+}
+#detail-overlay .detail-modal {
+  width: min(1000px, calc(100vw - 32px));
+  max-width: 1000px;
+  height: calc(100vh - 32px);
+  max-height: calc(100vh - 32px);
+  margin: 0 auto;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.detail-modal-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 58px 16px 24px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+.detail-modal-title { min-width: 0; }
+.detail-modal-title .eyebrow { display: block; margin-bottom: 3px; }
+.detail-modal-title .panel-title { margin: 0; }
+.detail-modal-actions { display: flex; align-items: center; gap: 14px; }
+.detail-modal-actions .detail-close {
+  top: 13px;
+  right: 16px;
+}
+.detail-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 24px;
+}
+.detail-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+}
+.detail-section {
+  width: 100%;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-2);
+}
+.detail-section-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+}
+.detail-section-head .sub-title {
+  margin: 0;
+  padding: 0;
+  border-top: 0;
+  font-size: 16px;
+}
+.detail-zone-label {
+  flex: none;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  color: var(--brass);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.detail-summary {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.detail-section-note { margin: -6px 0 14px; }
+.detail-section-body { width: 100%; min-width: 0; }
+
+.detail-section .db-grid { min-width: 620px; }
+.detail-section-d .detail-section-head { justify-content: flex-start; }
+.detail-section-d .detail-section-head > div:first-child { margin-right: auto; }
+
+
+@media (max-width: 720px) {
+  #detail-overlay { padding: 0; }
+  #detail-overlay .detail-modal {
+    width: 100vw;
+    max-width: none;
+    height: 100vh;
+    max-height: 100vh;
+    border-radius: 0;
+  }
+  .detail-modal-head {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 16px 50px 14px 16px;
+  }
+  .detail-modal-actions { width: 100%; }
+  .detail-scroll { padding: 14px; }
+  .detail-section { padding: 14px; }
+  #detail-days { overflow-x: auto; max-width: 100%; }
+}
+/* ===== FD-4-AUFFAELLIGKEITEN-v1 — Auffaelligkeiten-Karten ===== */
+.findings-list { display: flex; flex-direction: column; gap: 8px; }
+.find-card {
+  display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px;
+  border-radius: 8px; background: rgba(255, 255, 255, .03);
+  border-left: 3px solid var(--fc, #8aa0b4);
+}
+.find-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fc, #8aa0b4);
+  margin-top: 5px; flex: none; }
+.find-msg { font-size: 13px; line-height: 1.45; }
+.find-n { color: var(--muted); font-size: 11px; margin-left: 4px; white-space: nowrap; }
+
+/* ============================================================
+   v80: UTM-Cockpit, Nachrichten-Zeile, Fehlerprofil, Heatmap
+   (zuvor als Inline-Block in index.html)
+   ============================================================ */
+/* UTM: an die App-Tokens angelehnt (--panel/--line/--text/--muted/--brass/--good/--bad) */
+#utm-status { display: flex; flex-direction: column; gap: 6px; }
+
+
+#utm-current { font-size: 12px; color: var(--muted); }
+#utm-current .mono { color: var(--text); }
+
+.db-default-btn.is-default { color: var(--brass); border-color: var(--brass); }
+
+.modal-backdrop { position: fixed; inset: 0; z-index: 10000; background: rgba(0,0,0,.6);
+  display: flex; align-items: center; justify-content: center; padding: 24px; }
+.modal-card { width: min(560px, 94vw); max-height: 84vh; overflow: auto;
+  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 24px 60px -18px rgba(0,0,0,.75); padding: 20px; font-size: 14px; }
+.modal-card h3 { font-family: "Space Grotesk", sans-serif; margin: 0 0 2px; font-size: 18px; }
+.modal-card .sub { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+.modal-card .close-x { position: sticky; top: 0; float: right; background: none; border: 0;
+  color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; }
+.modal-card .close-x:hover { color: var(--text); }
+.modal-card ul { margin: 6px 0 12px; padding-left: 18px; }
+.modal-card li { margin: 3px 0; }
+.modal-card .legend { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line);
+  font-size: 12px; color: var(--muted); }
+.modal-card .legend b { color: var(--text); }
+.modal-card .mono { font-family: "JetBrains Mono", monospace; }
+.modal-card .sec-title { font-family: "Space Grotesk", sans-serif; font-weight: 700; margin: 12px 0 4px; }
+
+/* Status-Tab: Balken, Schwaechen, Dossier */
+#status-body .sbar-row { display: grid; grid-template-columns: 84px 1fr 48px; align-items: center; gap: 8px; font-size: 12px; margin: 5px 0; }
+#status-body .sbar-row .bar { position: relative; height: 7px; border-radius: 5px; background: var(--line); overflow: hidden; }
+#status-body .sbar-row .bar > i { position: absolute; inset: 0 auto 0 0; width: 0; background: currentColor; border-radius: 5px; transition: width .35s ease; }
+#status-body .sbar-row.cal { color: var(--brass); }
+#status-body .sbar-row.mea { color: var(--good); }
+#status-body .sbar-row .num { text-align: right; color: var(--muted); }
+#status-body .s-current { font-size: 12px; color: var(--muted); margin: 2px 0 10px; }
+#status-body .s-current .mono { color: var(--text); }
+#status-body .s-title { font-family: "Space Grotesk", sans-serif; font-weight: 700; margin: 14px 0 6px; font-size: 13px; }
+#status-body .weak-list { margin: 0; padding-left: 0; list-style: none; }
+#status-body .weak-list li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+#status-body .weak-list .meta { color: var(--muted); font-size: 12px; white-space: nowrap; font-family: "JetBrains Mono", monospace; }
+.dossier { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.dossier th, .dossier td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+.dossier th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.dossier td.num, .dossier th.num { text-align: right; font-family: "JetBrains Mono", monospace; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.st-leer { background: var(--muted); } .st-datenarm { background: var(--line); }
+.st-roh { background: var(--bad); } .st-vorlaeufig { background: var(--brass); } .st-stabil { background: var(--good); }
+.vd-schwach { color: var(--bad); } .vd-neutral { color: var(--muted); } .vd-stark { color: var(--good); }
+.vd-unklar { color: var(--muted); } .vd-datenarm { color: var(--muted); }
+.status-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.status-head .analysis-title { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 16px; }
+
+/* Drei gleich grosse Tabs: konstante Flaeche, innerer Scroll statt Seitensprung */
+.tab-content { min-height: 560px; max-height: 74vh; overflow-y: auto; }
+.scope-badge { font-family: "JetBrains Mono", monospace; font-size: 10px; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--muted); border: 1px solid var(--line);
+  border-radius: 999px; padding: 2px 7px; margin-left: 8px; vertical-align: middle; }
+
+
+.msg-filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 8px; }
+.msg-filters label { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+/* Nachrichten breiter, Filter im Header, gruene Haken */
+#messages-panel { width: 100%; }
+#messages-panel .msg-box-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+#messages-panel .msg-box-head .msg-box-title { flex: 0 0 auto; }
+#messages-panel .msg-box-head #msg-filters { flex: 1 1 auto; margin: 0; }
+#messages-panel .msg-box-head #messages-toggle { flex: 0 0 auto; margin-left: auto; }
+#msg-filters input[type="checkbox"] { accent-color: var(--good); width: 14px; height: 14px; }
+#messages .msg { overflow-wrap: anywhere; }
+/* Nachrichten: eigene Zeile ueber die volle Breite, immer sichtbar */
+.desk { grid-template-rows: 1fr auto; }
+#messages-panel { grid-column: 1 / -1; width: 100%; margin-top: 8px; }
+#messages-panel .msg-box-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+#messages-panel .msg-box-head #msg-filters { flex: 1 1 auto; margin: 0; }
+#messages-panel .msg-box-head #messages-toggle { flex: 0 0 auto; margin-left: auto; }
+#msg-filters input[type="checkbox"] { accent-color: var(--good); width: 14px; height: 14px; }
+#messages { max-height: 132px; overflow-y: auto; overflow-wrap: anywhere; }
+/* Brett etwas kleiner, damit die Nachrichtenzeile passt und Buttons sichtbar bleiben */
+#board, .action-row, .test-bar, .auto-status,
+.repeat-warn, .puzzle-meta { width: min(100%, calc(100vh - 420px)); }
+/* Tempo & Sicherheit: Fuehrungslinien zu den Randbeschriftungen */
+.mx-lead { stroke-width: 1; opacity: .55; }
+.mx-dot { font-size: 11px; }
+.cat-utm .msg-time { color: var(--brass); }
+.msg.cat-help { border-left: 2px solid var(--muted); padding-left: 8px; opacity: .95; }
+#messages { max-height: 200px; overflow-y: auto; }
+
+/* Status-Puls */
+.pulse-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+.pulse-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
+.pulse-label { color: var(--muted); text-transform: uppercase; font-size: 10px; letter-spacing: .04em; }
+.pulse-val { font-family: "JetBrains Mono", monospace; font-weight: 600; }
+.pulse-val.up { color: var(--good); } .pulse-val.down { color: var(--bad); }
+.pulse-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.pulse-dot.band-ok { background: var(--good); } .pulse-dot.band-hard { background: var(--bad); }
+.pulse-dot.band-easy { background: var(--brass); }
+
+/* Meilenstein-Toast */
+.toast-host { position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+  z-index: 12000; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+.toast { background: var(--panel); border: 1px solid var(--line); color: var(--text);
+  border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 600;
+  box-shadow: 0 10px 30px -10px rgba(0,0,0,.6); opacity: 0; transform: translateY(-8px);
+  transition: opacity .28s ease, transform .28s ease; }
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.toast-good { border-color: var(--good); }
+.toast.toast-good::before { content: "\2713 "; color: var(--good); }
+
+/* Heatmap besser lesbar */
+.db-cell { font-size: 12px !important; padding: 7px 6px !important; }
+.db-cell em { opacity: .75 !important; }
+.db-cell.empty { background: var(--panel-2); color: var(--muted); }
+/* Kreuz-Heatmap: senkrechte Spaltentitel - reserviert Hoehe, ueberlappt nie */
+.db-grid th.db-col { vertical-align: bottom; padding: 0 2px 4px; }
+.db-grid th.db-col span { writing-mode: vertical-rl; transform: rotate(180deg);
+  white-space: nowrap; font-size: 11px; line-height: 1; color: var(--text); }
+.db-grid th.db-row { text-align: right; white-space: nowrap; padding-right: 8px;
+  font-size: 11.5px; color: var(--text); }
+.db-cell { min-width: 52px; }
+/* Verteilungen als Saetze */
+.dist-prose { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
+.dist-line { margin: 0; font-size: 13px; line-height: 1.45; padding-left: 10px; border-left: 2px solid var(--line); }
+.dist-line.dist-warn { border-left-color: var(--brass); }
+.dist-line.dist-bad { border-left-color: var(--bad); }
+.dist-line.dist-thin { color: var(--muted); }
+.dist-hint { color: var(--muted); }
+.dist-heat-title { margin: 16px 0 6px; font-size: 12px; color: var(--muted);
+  text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+.dist-heat { margin-top: 4px; overflow-x: auto; overflow-y: visible; max-width: 100%;
+  border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: var(--panel-2); }
+.dist-heat .db-grid { min-width: 0 !important; }
+/* v90: Legende unter der Kreuztabelle */
+.db-legend { margin: 8px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+.db-legend b { color: var(--text); font-weight: 600; }
+/* Heatmap-Ecke: Achsen mit Pfeilen */
+.db-grid th.db-corner { position: relative; min-width: 104px; height: 76px; }
+.db-corner .cx { position: absolute; top: 4px; right: 6px; font-size: 10px; color: var(--muted); white-space: nowrap; }
+.db-corner .cy { position: absolute; bottom: 4px; left: 6px; font-size: 10px; color: var(--muted); white-space: nowrap; }
+.da-row.thin { opacity: .5; }
+
+
+/* v82: Analyse-Wiederherstellung + Platz fuer die Nachrichtenzeile */
+#analysis-show {
+  top: auto; bottom: 16px; right: 16px;
+  border-color: var(--brass); color: var(--brass);
+  padding: 8px 14px; font-weight: 700; z-index: 60;
+  box-shadow: 0 8px 24px -8px rgba(0,0,0,.6);
+}
+/* Brett etwas kleiner, damit Buttons + Nachrichtenzeile sicher passen */
+/* v150: - var(--board-extra) wieder dabei (Test-/Pruefungsbalken, gesetzt von
+   updateExtraRows in app.js). Ohne das rutschte "Naechstes Puzzle" im Test unter
+   die Nachrichtenzeile. --board-extra ist oben in :root mit 0px vorbelegt. */
+:root { --board-size: min(100%, var(--board-max), calc(100vh - 330px - var(--board-extra))); }
+#board, .action-row, .test-bar, .auto-status,
+.repeat-warn, .puzzle-meta { width: 100%; }
+#messages { max-height: 104px; }
+#messages-panel { margin-top: 6px; }
+body.analysis-hidden #messages-panel { grid-column: 1 / -1; }
+
+/* v83: Nachrichtenzeile im Header-Look, feste Hoehe (~2 Zeilen) */
+#messages-panel {
+  grid-column: 1 / -1;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 8px 16px; margin-top: 6px;
+  display: flex; align-items: center; gap: 18px; flex-wrap: nowrap;
+  min-height: 0;
+}
+#messages-panel .msg-box-head {
+  background: none; border: 0; border-radius: 0; padding: 0;
+  flex: 0 0 auto; gap: 6px 14px;
+}
+#messages-panel #messages {
+  flex: 1 1 auto; min-width: 0;
+  height: 38px; max-height: 38px; overflow-y: auto;   /* genau ~2 Zeilen, waechst nicht */
+  padding: 0; margin: 0; background: none; border: 0;
+}
+#messages-panel #messages .msg { border-bottom: 0; padding: 0; line-height: 19px; }
+#messages-panel #messages:empty::before { padding: 0; line-height: 19px; }
+#messages-panel #messages-toggle { flex: 0 0 auto; }
+/* Matrix-Grossansicht */
+#mastery-large .mastery-svg { width: 100%; height: auto; }
+
+/* v84: Nachrichtenzeile - Titel ganz links, Textbereich bis zum rechten Brettrand */
+#messages-panel {
+  display: flex; flex-direction: column; align-items: flex-start;
+  gap: 4px; flex-wrap: nowrap;
+}
+#messages-panel .msg-box-head {
+  width: 100%; justify-content: flex-start; align-items: center;
+  gap: 8px 14px; padding: 0; background: none; border: 0;
+}
+#messages-panel .msg-box-title { margin-right: 4px; }
+#messages-panel #messages-toggle { margin-left: auto; }
+#messages-panel #messages {
+  width: min(100%, var(--board-size));      /* endet am rechten Rand des Bretts */
+  max-width: none; text-align: left;
+  height: 40px; max-height: 40px; overflow-y: auto;
+  padding: 0; margin: 0; background: none; border: 0;
+}
+#messages-panel #messages .msg { text-align: left; }
+
+/* v85: Nachrichtenfenster - mind. 4 Zeilen, ausziehbar, Breite folgt dem Brett */
+#messages-panel #messages {
+  width: auto;                    /* exakte Breite setzt syncMessageWidth() per JS */
+  max-width: 100%;
+  height: 82px; min-height: 82px; max-height: 260px;
+  overflow-y: auto;
+  resize: vertical;               /* wie die Analyse-Spalte: selbst ausziehbar */
+}
+#messages-panel #messages .msg { line-height: 19px; }
+
+/* v86: Ziehgriff oben rechts statt Resize-Ecke unten */
+#messages-panel #messages { resize: none; }
+#messages-panel #msg-resize {
+  margin-left: auto; cursor: ns-resize; user-select: none; touch-action: none;
+  color: var(--muted); letter-spacing: -2px; font-size: 15px; line-height: 1;
+  padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px;
+}
+#messages-panel #msg-resize:hover { color: var(--brass); border-color: var(--brass); }
+#messages-panel #messages-toggle { margin-left: 8px; }
+
+/* v87: Gegner-Emote (Mini-Popup, schliesst selbst) */
+.emote-host {
+  position: fixed; z-index: 11000; pointer-events: none;
+  opacity: 0; transform: translateY(-8px) scale(.92);
+  transition: opacity .22s ease, transform .22s cubic-bezier(.2,1.4,.4,1);
+}
+.emote-host.show { opacity: 1; transform: translateY(0) scale(1); }
+.emote-card {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  padding: 10px 14px 10px 10px; box-shadow: 0 16px 40px -12px rgba(0,0,0,.75);
+}
+.emote-face { width: 54px; height: 54px; flex: none; animation: emote-pop .5s ease; }
+@keyframes emote-pop {
+  0% { transform: scale(.4) rotate(-12deg); }
+  60% { transform: scale(1.12) rotate(4deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+.emote-bubble {
+  font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 14px;
+  color: var(--text); max-width: 170px; line-height: 1.25;
+}
+
+/* v88: Schreck-Emote - kurzes Zittern statt Pop */
+.emote-card { position: relative; }
+.emote-host .emote-face { transform-origin: 50% 60%; }
+.emote-shake .emote-face { animation: emote-shake .45s ease-in-out 2; }
+@keyframes emote-shake {
+  0%,100% { transform: translateX(0) rotate(0); }
+  25% { transform: translateX(-2.5px) rotate(-5deg); }
+  75% { transform: translateX(2.5px) rotate(5deg); }
+}
+
+/* v89: Emote als Bilddatei (GIF/PNG/WebP) */
+.emote-img {
+  width: 64px; height: 64px; flex: none; border-radius: 10px;
+  object-fit: cover; image-rendering: auto;
+  animation: emote-pop .5s ease;
+}
+.emote-shake .emote-img { animation: emote-shake .45s ease-in-out 2; }
+
+/* ===== v91: Metazeile ueber dem Brett hoehenstabil =========================
+   Bisher aenderte die Zeile ihre Hoehe, sobald die Motiv-Chips umbrachen oder
+   der Herkunfts-Block nach dem Loesen erschien. Dadurch rutschte das Brett
+   nach unten und Chessground rechnete mit veralteten Koordinaten.
+   Kein Umbruch + fester Hoehenboden -> die Zeile ist immer gleich hoch. */
+.puzzle-meta {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  min-height: 48px;
+  overflow: hidden;
+}
+.puzzle-meta .meta-block { flex: 0 1 auto; min-width: 0; }
+.puzzle-meta .meta-label { white-space: nowrap; }
+
+/* Chips laufen in einer Zeile; bei Platzmangel horizontal scrollbar,
+   Scrollleiste unsichtbar, damit sie die Hoehe nicht veraendert. */
+.theme-chips, .marker-chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.theme-chips::-webkit-scrollbar,
+.marker-chips::-webkit-scrollbar { width: 0; height: 0; }
+.theme-chips .chip, .marker-chips .marker { flex: 0 0 auto; white-space: nowrap; }
+
+/* ===== v94: Trainingsbericht ============================================= */
+/* Vorher: grosse flex:1-Kacheln plus lose gen-hint-Absaetze. Jetzt dieselbe
+   Sektionslogik wie in Analyse/Fehlerprofil - Label, Titel, Hinweis, Inhalt. */
+#report-summary.result-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+.kpi {
+  flex: 1 1 92px; min-width: 92px; display: flex; flex-direction: column; gap: 1px;
+  padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px;
+  background: var(--panel-2);
+}
+.kpi-label { font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.kpi-value { font-family: "JetBrains Mono", monospace; font-size: 15px; font-weight: 600; line-height: 1.2; }
+.kpi.kpi-text .kpi-value { font-family: inherit; font-size: 12px; }
+.kpi-sub { font-size: 9px; color: var(--muted); }
+.kpi.good .kpi-value { color: var(--good); }
+.kpi.bad  .kpi-value { color: var(--bad); }
+.kpi-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+
+.rp-scope {
+  font-size: 10px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--muted); margin: 0 0 10px;
+}
+.rp-section { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 14px; }
+.rp-section:first-of-type { border-top: none; padding-top: 0; margin-top: 0; }
+.rp-head { display: flex; align-items: baseline; gap: 8px; }
+.rp-head .sub-title { margin: 0; }
+.rp-label {
+  font-size: 9px; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--muted); border: 1px solid var(--line); border-radius: 4px;
+  padding: 1px 5px; flex: none;
+}
+.rp-note { margin: 4px 0 8px; }
+.rp-sub { font-size: 11px; color: var(--muted); margin: 12px 0 4px; font-weight: 600; }
+.rp-inline { margin: 0; }
+.rp-basis td:first-child { color: var(--muted); }
+
+/* ===== v94: Fehlerprofil ================================================= */
+/* Zu duenne Zellen werden nicht eingefaerbt - sonst wirkt Rauschen wie Muster. */
+.db-cell.db-thin {
+  color: var(--muted); font-weight: 400;
+  background-image: repeating-linear-gradient(45deg,
+    rgba(255,255,255,.05) 0 3px, transparent 3px 6px);
+}
+.db-cell.sel { outline: 2px solid var(--brass); outline-offset: -2px; }
+.db-mode { margin-left: auto; }
+.db-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.dc-filterbar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin: 8px 0 2px; padding: 6px 8px;
+  border: 1px solid var(--brass); border-radius: 6px;
+  background: rgba(224,164,88,.08);
+}
+.dc-filter-tags { font-size: 11px; color: var(--fg); }
+.dc-filter-tags b { color: var(--brass); font-weight: 600; }
+.detail-summary-sub { color: var(--brass); }
+.dc-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 11px;
+  color: var(--muted); margin-bottom: 8px; cursor: pointer; }
+.dc-act { white-space: nowrap; }
+.dc-act a { color: var(--brass); text-decoration: none; margin-left: 4px; }
+
+/* ===== v96: Einordnung je Motiv (Test / Pruefung) ========================= */
+.verdict {
+  display: inline-block; padding: 1px 7px; border-radius: 10px;
+  font-size: 10px; letter-spacing: .02em; white-space: nowrap;
+  border: 1px solid currentColor;
+}
+.verdict.vd-good { color: var(--good); }
+.verdict.vd-ok   { color: var(--brass); }
+.verdict.vd-warn { color: #d98b4a; }
+.verdict.vd-bad  { color: var(--bad); }
+
+/* Gesperrter "Naechstes Puzzle"-Knopf im Testlauf */
+#next-btn.locked { opacity: .45; cursor: not-allowed; }
+
+/* ===== v97: Minigames ===================================================== */
+
+.drill-btn {
+  background: transparent; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 6px;
+  padding: 6px 11px; font-size: 12px; cursor: pointer;
+}
+.drill-btn:hover { color: var(--brass); border-color: var(--brass); }
+
+
+.drill-engine {
+  font-size: 11px; color: var(--muted);
+  font-family: "JetBrains Mono", monospace;
+  border: 1px solid var(--line); border-radius: 5px; padding: 3px 8px;
+}
+.drill-engine.ok  { color: var(--good); border-color: rgba(96,184,116,.45); }
+.drill-engine.bad { color: var(--bad);  border-color: rgba(209,104,95,.45); }
+
+
+.drill-turn {
+  margin: 8px 0 0; font-size: 11px; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--muted);
+}
+
+
+.drill-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+.drill-pick {
+  background: var(--panel-2); color: var(--fg);
+  border: 1px solid var(--line); border-radius: 6px;
+  padding: 5px 10px; font-size: 12px; cursor: pointer;
+}
+.drill-pick:hover { border-color: var(--brass); }
+.drill-pick.on { border-color: var(--brass); color: var(--brass); }
+
+.drill-panel { border-top: 1px solid var(--line); padding-top: 10px; }
+.drill-panel .sub-title { margin: 0 0 4px; }
+
+
+.drill-pgn {
+  width: 100%; background: var(--panel-2); color: var(--fg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 7px;
+  font-family: "JetBrains Mono", monospace; font-size: 11px; resize: vertical;
+}
+.drill-depth { font-size: 11px; color: var(--muted); }
+.drill-depth select {
+  background: var(--panel-2); color: var(--fg);
+  border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px;
+}
+
+.drill-log {
+  flex: 1; min-height: 120px; max-height: 42vh; overflow-y: auto;
+  border-top: 1px solid var(--line); padding-top: 8px;
+  font-size: 12px; display: flex; flex-direction: column; gap: 6px;
+}
+.dl-row { padding: 6px 8px; border-left: 2px solid var(--line); border-radius: 4px; }
+.dl-row.dl-head { border-left-color: var(--brass); color: var(--muted); }
+.dl-row.dl-good { border-left-color: var(--good); }
+.dl-row.dl-bad  { border-left-color: var(--bad); }
+.dl-row.dl-warn { border-left-color: #d98b4a; }
+.dl-row.dl-wait { border-left-color: var(--muted); opacity: .6; font-style: italic; }
+.dl-note { color: var(--muted); font-size: 11px; }
+
+.drill-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.drill-table th, .drill-table td {
+  padding: 2px 6px; border-bottom: 1px solid var(--line); text-align: left;
+}
+.drill-table th { color: var(--muted); font-weight: 500; }
+.drill-table td.num, .drill-table th.num {
+  text-align: right; font-family: "JetBrains Mono", monospace;
+}
+.drill-table td.dl-bad { color: var(--bad); }
+
+
+/* v98: Engine-Leiste mit Profil- und Bedenkzeitwahl */
+.drill-engine { display: inline-flex; align-items: center; gap: 10px; }
+
+
+.calc-skip { margin-top: 10px; }
+
+/* ===== v99: Movetrainer ================================================== */
+.rep-lines { display: flex; flex-direction: column; gap: 6px; max-height: 30vh; overflow-y: auto; }
+.rep-line {
+  border: 1px solid var(--line); border-radius: 7px; padding: 7px 9px;
+  cursor: pointer; background: var(--panel-2);
+}
+.rep-line:hover { border-color: var(--brass); }
+.rep-line.on { border-color: var(--brass); }
+.rl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; }
+.rl-color { font-size: 10px; color: var(--muted); }
+.rl-bar { height: 3px; background: var(--line); border-radius: 2px; margin: 5px 0; overflow: hidden; }
+.rl-bar i { display: block; height: 100%; background: var(--good); }
+.rl-meta { font-size: 10px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+
+
+.rep-progress { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; margin-bottom: 8px; }
+.rep-progress i { display: block; height: 100%; background: var(--good); }
+.rep-ask { font-size: 13px; margin: 0 0 4px; }
+.rep-ok  { color: var(--good); font-size: 12px; margin: 6px 0 2px; }
+.rep-bad { color: var(--bad);  font-size: 12px; margin: 6px 0 2px; }
+.rep-input, .rep-pgn {
+  width: 100%; background: var(--panel-2); color: var(--fg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px;
+  font-size: 12px; margin-bottom: 8px;
+}
+.rep-pgn { font-family: "JetBrains Mono", monospace; font-size: 11px; resize: vertical; }
+.rep-colors { display: flex; gap: 14px; font-size: 12px; margin-bottom: 8px; color: var(--muted); }
+
+/* v100: Eigene Trainer-Leiste links, getrennt vom Puzzletrainer */
+/* Trainer-Knoepfe am linken Fensterrand.
+   WICHTIG: NICHT ins .desk-Raster aufnehmen - das hat drei Spalten
+   (Brett, Splitter, Analyse). Eine vierte Kachel wuerde die Analysespalte
+   in die naechste Zeile schieben. Deshalb aus dem Fluss genommen. */
+.trainer-rail {
+  position: fixed; left: 0; top: 62px; z-index: 30;
+  display: flex; flex-direction: column; gap: 5px; align-items: stretch;
+  width: 118px; padding: 8px 8px 8px 10px;
+  border-right: 1px solid var(--line);
+}
+.desk { padding-left: 132px; }
+.trainer-rail .drill-btn { text-align: left; padding: 5px 10px; white-space: nowrap; }
+.trainer-rail .drill-btn.exit { color: var(--brass); border-color: var(--brass); margin-top: 6px; }
+.rail-active {
+  font-size: 9px; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--brass); margin-top: 4px; text-align: left;
+}
+
+/* Trainerbereich in der Analyse-Spalte */
+.trainer-panel { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; }
+.trainer-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 12px; margin-bottom: 8px;
+}
+.trainer-title { font-size: 13px; font-weight: 600; }
+.trainer-panel .drill-log { max-height: 34vh; }
+.rail-row { display: flex; gap: 6px; }
+
+@media (max-width: 900px) {
+  .trainer-rail {
+    position: static; width: auto; flex-direction: row; flex-wrap: wrap;
+    border-right: 0; border-bottom: 1px solid var(--line);
+  }
+  .desk { padding-left: 14px; }
+}
+
+/* v104: Trainer-Leiste an .desk statt am Fenster - kein Ueberlappen der Marke */
+.desk { position: relative; }
+.trainer-rail {
+  position: absolute; left: 6px; top: 6px; z-index: 20;
+  width: 118px; padding: 0 8px 0 0; border-right: 1px solid var(--line);
+}
+/* Trainermodus: Analyse-Spalte darf nicht eingeklappt sein */
+body.trainer-on .analysis-col,
+body.trainer-on .splitter { display: flex !important; }
+body.trainer-on.analysis-hidden .desk { grid-template-columns: minmax(0, 1fr) 10px var(--analysis-w); }
+
+.rep-tabs { display: flex; gap: 6px; margin: 4px 0 8px; }
+.rep-tabs .ghost-btn.on { color: var(--brass); border-color: var(--brass); }
+.rep-rec {
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px; font-family: "JetBrains Mono", monospace; font-size: 11px;
+  min-height: 52px; margin-bottom: 8px; line-height: 1.7;
+}
+.op-row { cursor: pointer; }
+.op-row:hover td { color: var(--brass); }
+.op-row.on td { color: var(--brass); font-weight: 600; }
+
+/* v106 */
+.trainer-head-right { display: inline-flex; align-items: center; gap: 8px; }
+
+/* ===== v109: Movetrainer-Reiter und Variantenbaum ======================== */
+.rep-tabs { display: flex; gap: 4px; margin: 0 0 10px; border-bottom: 1px solid var(--line); }
+.rep-tab {
+  background: none; border: 0; border-bottom: 2px solid transparent;
+  color: var(--muted); padding: 6px 12px; font-size: 12px; cursor: pointer;
+}
+.rep-tab:hover { color: var(--fg); }
+.rep-tab.on { color: var(--brass); border-bottom-color: var(--brass); }
+
+
+.tn-theirs {
+  display: flex; align-items: center; gap: 8px;
+  padding: 3px 8px; border-left: 2px solid transparent; border-radius: 4px;
+  cursor: pointer;
+}
+
+.tn-theirs { color: var(--muted); margin-left: 16px; }
+.tn-theirs:hover { background: rgba(255,255,255,.05); }
+.tn-san { font-family: "JetBrains Mono", monospace; }
+.tn-add {
+  margin-left: auto; background: none; border: 1px solid var(--line);
+  border-radius: 4px; color: var(--muted); cursor: pointer;
+  width: 20px; height: 20px; line-height: 1; padding: 0;
+}
+.tn-add:hover { color: var(--brass); border-color: var(--brass); }
+.tn-end { color: var(--muted); font-size: 10px; margin: 2px 0 6px 16px; font-style: italic; }
+
+/* Verzweigung: Schaubild je Gegnerantwort */
+.tn-branch { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 8px 16px; }
+.tn-card {
+  border: 1px solid var(--line); border-radius: 7px; padding: 6px;
+  background: var(--panel-2); cursor: pointer; position: relative;
+}
+.tn-card:hover { border-color: var(--brass); }
+.tn-card-san {
+  font-family: "JetBrains Mono", monospace; font-size: 11px;
+  color: var(--fg); margin-top: 4px; text-align: center;
+}
+.tn-card .tn-add { position: absolute; top: 4px; right: 4px; margin: 0; }
+
+
+/* Mini-Schaubild */
+
+
+.op-pick {
+  background: var(--panel-2); color: var(--fg); border: 1px solid var(--line);
+  border-radius: 6px; padding: 4px 7px; font-size: 11px; flex: 1; min-width: 0;
+}
+
+/* ===== v110: Hauptvariante, Akkordeon, echte Mini-Bretter ================ */
+.mv-head {
+  border: 1px solid var(--line); border-radius: 8px;
+  padding: 10px 12px; margin-bottom: 12px; background: var(--panel-2);
+}
+.mv-title { font-size: 13px; font-weight: 600; color: var(--brass); margin-bottom: 6px; }
+.mv-line { font-family: "JetBrains Mono", monospace; font-size: 12px; line-height: 1.9; }
+.mv-no { color: var(--muted); font-size: 10px; margin-right: 2px; }
+.mv-san { cursor: pointer; padding: 1px 4px; border-radius: 3px; color: var(--muted); }
+.mv-san.mine { color: var(--fg); font-weight: 600; }
+.mv-san:hover { background: rgba(224,164,88,.18); color: var(--brass); }
+.mv-note { font-size: 10px; color: var(--muted); margin: 8px 0 8px;
+  padding-top: 8px; border-top: 1px dashed var(--line); }
+.mv-sub { font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--muted); margin: 4px 0 6px; }
+
+
+.tn-card { position: relative; }
+.tn-card.on { border-color: var(--brass); box-shadow: 0 0 0 1px var(--brass) inset; }
+.mini-host { width: 110px; height: 110px; }
+.tn-bad {
+  position: absolute; top: 3px; right: 5px; z-index: 2;
+  color: var(--bad); font-weight: 700; font-size: 13px;
+  text-shadow: 0 0 3px rgba(0,0,0,.8);
+}
+.tn-bad-inline { color: var(--bad); }
+.tn-open { border-left: 2px solid var(--brass); padding-left: 10px; margin-top: 10px; }
+.tn-open-head { font-size: 11px; color: var(--brass); font-weight: 600; margin-bottom: 6px; }
+
+/* ===== v111: Movetrainer-Workflow ======================================== */
+.rep-head {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--line);
+}
+.rep-head-name { font-size: 13px; font-weight: 600; }
+.rep-head-bar {
+  flex: 1; min-width: 60px; height: 3px; background: var(--line);
+  border-radius: 2px; overflow: hidden;
+}
+.rep-head-bar i { display: block; height: 100%; background: var(--good); }
+.rep-head-num { font-size: 10px; color: var(--muted); font-family: "JetBrains Mono", monospace; }
+.rep-tabs.sub { margin: 8px 0; }
+
+.rl-menu {
+  margin-left: auto; background: none; border: 0; color: var(--muted);
+  cursor: pointer; font-size: 15px; line-height: 1; padding: 0 4px;
+}
+.rl-menu:hover { color: var(--brass); }
+.rl-pop {
+  margin-top: 6px; border-top: 1px solid var(--line); padding-top: 6px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.rl-pop button {
+  background: none; border: 0; text-align: left; color: var(--fg);
+  font-size: 11px; padding: 4px 6px; border-radius: 4px; cursor: pointer;
+}
+.rl-pop button:hover { background: rgba(255,255,255,.06); color: var(--brass); }
+.rl-pop button.danger:hover { color: var(--bad); }
+
+/* Umfang- und Modusleiste im Training */
+.sc-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 10px; }
+.sc-lab { font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.sc-chip {
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 11px;
+  color: var(--muted); font-size: 10px; padding: 2px 9px; cursor: pointer;
+}
+.sc-chip:hover { color: var(--fg); }
+.sc-chip.on { color: var(--brass); border-color: var(--brass); }
+
+.rec-from {
+  font-size: 11px; color: var(--muted); padding: 6px 8px; border-radius: 6px;
+  background: var(--panel-2); border: 1px solid var(--line); margin-bottom: 4px;
+}
+.rec-from b { color: var(--brass); }
+
+.tn-card.gap { opacity: .5; border-style: dashed; }
+.tn-card.gap:hover { opacity: 1; }
+.tn-flag {
+  background: none; border: 0; color: var(--muted); cursor: pointer;
+  font-size: 12px; padding: 0 4px;
+}
+.tn-flag:hover { color: var(--brass); }
+.primary-btn.small { padding: 4px 11px; font-size: 12px; }
+
+/* v112: Haeufige Fehler */
+.trap-block {
+  display: flex; gap: 12px; align-items: flex-start;
+  border: 1px solid var(--line); border-radius: 8px;
+  padding: 10px; margin-bottom: 8px; background: var(--panel-2);
+}
+.trap-block .mini-host { width: 116px; height: 116px; flex: none; }
+.trap-body { min-width: 0; flex: 1; }
+.trap-head { font-size: 14px; display: flex; align-items: baseline; gap: 8px; }
+.trap-mark { color: var(--bad); font-weight: 700; }
+.trap-eval { margin-left: auto; color: var(--good); font-family: "JetBrains Mono", monospace; }
+.trap-meta { font-size: 11px; color: var(--muted); margin: 4px 0; }
+.trap-ref { font-size: 12px; margin-bottom: 6px; }
+
+/* v113: Pruefprotokoll der Fallen-Suche */
+.trap-log { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.trap-log summary {
+  cursor: pointer; font-size: 11px; color: var(--muted);
+  letter-spacing: .06em; text-transform: uppercase;
+}
+.trap-log summary:hover { color: var(--brass); }
+.trap-log .drill-table { margin-top: 6px; }
+
+/* v114: Notation auf der Karte, Abspieler */
+.card-path {
+  font-family: "JetBrains Mono", monospace; font-size: 11px;
+  color: var(--muted); background: var(--panel-2);
+  border: 1px solid var(--line); border-radius: 5px;
+  padding: 5px 8px; margin-bottom: 8px; word-break: break-word;
+}
+.sc-note { margin: -4px 0 8px; }
+.trap-status {
+  margin-top: 8px; padding: 6px 9px; border-radius: 6px;
+  background: var(--panel-2); border-left: 2px solid var(--brass);
+  font-size: 12px;
+}
+
+/* v115: Verzweigungen auch in tieferen Ebenen als Schaubilder */
+.tn-branch.sub { margin: 6px 0 8px 14px; gap: 6px; }
+.tn-card.small { padding: 4px; }
+.tn-card.small .mini-host { width: 84px; height: 84px; }
+.tn-card.small .tn-card-san { font-size: 10px; margin-top: 3px; }
+.tn-open.sub { margin-left: 14px; border-left-color: var(--line); }
+
+/* ===== v116: aufgeraeumter Variantenbaum =============================== */
+/* Ein Brett je Verzweigung, Antworten daneben als Textkarten */
+.br-box {
+  display: flex; gap: 10px; align-items: flex-start;
+  margin: 6px 0 8px 14px; padding: 8px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2);
+}
+.br-box .mini-host { width: 104px; height: 104px; flex: none; }
+
+
+.br-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.br-chip {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 5px;
+  color: var(--fg); font-family: "JetBrains Mono", monospace; font-size: 12px;
+  padding: 4px 10px; cursor: pointer;
+}
+.br-chip:hover { border-color: var(--brass); color: var(--brass); }
+.br-chip.on { border-color: var(--brass); color: var(--brass); background: rgba(224,164,88,.12); }
+.br-chip.gap { opacity: .55; border-style: dashed; }
+.br-chip.gap:hover { opacity: 1; }
+
+/* Zugpaare in einer Zeile */
+.tn-row {
+  display: grid; grid-template-columns: 26px 1fr 1fr auto auto;
+  align-items: center; gap: 6px; padding: 2px 6px; border-radius: 4px;
+}
+.tn-row:hover { background: rgba(255,255,255,.04); }
+.tn-no { color: var(--muted); font-size: 10px; text-align: right; }
+.tn-row .tn-san { font-family: "JetBrains Mono", monospace; font-size: 12px; cursor: pointer; }
+.tn-row .tn-san.mine { color: var(--fg); font-weight: 600; }
+.tn-row .tn-san.they { color: var(--muted); }
+.tn-row .tn-san.they.muted { font-style: italic; opacity: .7; cursor: default; }
+.tn-dot { color: var(--muted); font-size: 11px; }
+/* + erst beim Ueberfahren - haelt die rechte Spalte ruhig */
+.tn-row .tn-add, .tn-row .tn-flag { opacity: 0; transition: opacity .12s; }
+.tn-row:hover .tn-add, .tn-row:hover .tn-flag { opacity: 1; }
+
+
+/* ===== v117: groessere Bretter, Linien als Spalten ====================== */
+.mini-host { width: 160px; height: 160px; }
+.tn-card .mini-host { width: 160px; height: 160px; }
+.br-box .mini-host { width: 150px; height: 150px; }
+.tn-card.small .mini-host { width: 120px; height: 120px; }
+.trap-block .mini-host { width: 150px; height: 150px; }
+
+/* Parallele Linien nebeneinander */
+.ln-cols { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-start; margin: 4px 0; }
+.ln-col {
+  flex: 1 1 210px; min-width: 190px;
+  border: 1px solid var(--line); border-radius: 7px; padding: 6px 4px 6px 0;
+  background: rgba(255,255,255,.02);
+}
+.ln-head {
+  display: flex; align-items: center; gap: 6px;
+  padding: 2px 6px 6px 10px; margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.ln-title {
+  font-family: "JetBrains Mono", monospace; font-size: 12px;
+  color: var(--brass); font-weight: 600; cursor: pointer;
+}
+.ln-head .tn-add, .ln-head .tn-flag { opacity: .35; }
+.ln-head:hover .tn-add, .ln-head:hover .tn-flag { opacity: 1; }
+.ln-solo { margin: 2px 0; }
+
+/* ===== v118: kompaktere Spalten, Bild ueber den Antworten ============== */
+/* Drei und mehr Linien nebeneinander: schmalere Mindestbreite */
+.ln-cols { gap: 8px; }
+.ln-col {
+  flex: 1 1 150px; min-width: 140px; max-width: 260px;
+  padding: 5px 2px 5px 0;
+}
+.ln-head { padding: 1px 4px 4px 8px; margin-bottom: 2px; }
+.ln-title { font-size: 11px; }
+.ln-col .tn-row {
+  grid-template-columns: 20px 1fr 1fr auto auto;
+  gap: 4px; padding: 1px 4px;
+}
+.ln-col .tn-row .tn-san { font-size: 11px; }
+.ln-col .tn-no { font-size: 9px; }
+
+/* Verzweigung: Bild oben, Antworten darunter */
+.br-box {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  margin: 6px 0 8px 8px; padding: 6px;
+}
+.br-box .mini-host { width: 132px; height: 132px; }
+.br-chips { gap: 4px; }
+.br-chip { font-size: 11px; padding: 3px 8px; }
+.mini-bad {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 100%; color: var(--bad); font-size: 20px;
+  border: 1px dashed var(--bad); border-radius: 4px;
+}
+
+/* ===== v119: Pfeile statt Mini-Bretter in tieferen Ebenen =============== */
+.ar-legend {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  font-size: 10px; color: var(--muted); margin: 6px 0 10px;
+  padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--panel-2);
+}
+.ar-dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+.ar-dot.rep  { background: rgba(230,150,60,.75); }
+.ar-dot.eng  { background: rgba(80,140,220,.75); }
+.ar-dot.both { background: rgba(90,180,110,.75); }
+.ar-legend .sc-chip { margin-left: auto; }
+
+.br-box { flex-direction: column; gap: 5px; margin: 4px 0 6px 8px; padding: 4px 0; }
+/* Verzweigungskasten ist selbst klickbar - kein eigener Knopf noetig */
+.br-box[data-branchfen] { cursor: pointer; border-radius: 5px; padding: 3px 4px; }
+.br-box[data-branchfen]:hover { background: rgba(255,255,255,.04); }
+.mv-plus { opacity: .5; margin-left: 6px; }
+.mv-plus:hover { opacity: 1; }
+
+/* Pfeile halbtransparent. chessground rendert sie je nach Version in
+   svg.cg-shapes bzw. svg.cg-auto-shapes - beide Selektoren abdecken. */
+#board svg.cg-shapes,
+#board svg.cg-auto-shapes,
+#board cg-auto-shapes { opacity: .62; }
+
+/* ===== v120: Kommentare ================================================= */
+.tn-note {
+  background: none; border: 0; color: var(--muted); cursor: pointer;
+  font-size: 11px; padding: 0 3px; opacity: 0; transition: opacity .12s;
+  filter: grayscale(1);
+}
+.tn-row:hover .tn-note { opacity: .55; }
+.tn-note:hover { opacity: 1 !important; filter: none; }
+.tn-note.has { opacity: 1; filter: none; }
+
+.nt-edit { margin: 2px 0 6px 26px; }
+.nt-input {
+  width: 100%; background: var(--panel-2); color: var(--fg);
+  border: 1px solid var(--brass); border-radius: 5px;
+  padding: 5px 8px; font-size: 12px;
+}
+.nt-tpl { display: flex; gap: 4px; margin-top: 4px; }
+.nt-chip {
+  background: none; border: 1px solid var(--line); border-radius: 10px;
+  color: var(--muted); font-size: 10px; padding: 2px 8px; cursor: pointer;
+}
+.nt-chip:hover { color: var(--brass); border-color: var(--brass); }
+.nt-chip.del:hover { color: var(--bad); border-color: var(--bad); }
+
+.nt-show {
+  margin: 6px 0; padding: 7px 10px; border-radius: 6px;
+  background: var(--panel-2); border-left: 2px solid var(--brass);
+  font-size: 12px; line-height: 1.5;
+}
+.nt-rec { margin-top: 6px; }
+
+/* v124 */
+.rec-hint-me  { color: var(--good); }
+.rec-hint-opp { color: var(--brass); }
+
+
+/* ======================================================================
+   Ehemals ui_fixes.css (Korrekturen v133) - bewusst am Ende, damit die
+   Reihenfolge style -> ui_fixes -> design.css erhalten bleibt.
+   ====================================================================== */
+/* ui_fixes.css – Korrekturen v133, wird nach style.css geladen. */
+
+/* Analyse-Spalte: immer genau eine Spalte. Mit auto-fill(330px) brach der Inhalt
+   ab ~660 px Breite in zwei Spalten um und "sprang" dabei in die Mitte. */
+.analysis-col {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+/* Leere Nachrichtenbox nicht als grosse leere Flaeche stehen lassen */
+.messages:empty {
+  min-height: 0 !important;
+  flex-grow: 0 !important;
+  padding: 8px 10px !important;
+}
+.messages:empty::before {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+/* Test-Knopf fuer Gegner-Emotes gehoert nicht in die Werkzeugleiste */
+#emote-test {
+  display: none !important;
+}
+
+/* ---- Bericht ---- */
+.report-head {
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#report-scope button.on {
+  font-weight: 600;
+}
+.report-snap-row .snap-select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Abschnitte: eine durchgehende Trennlinie pro Abschnitt statt einer halben
+   Linie nur ueber der Ueberschrift */
+#report-body .rp-section {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 12px;
+}
+#report-body .rp-section:first-of-type {
+  margin-top: 8px;
+}
+#report-body .rp-head {
+  align-items: center;
+}
+#report-body .rp-head .sub-title {
+  border-top: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+#report-body .rp-note {
+  margin: 4px 0 8px;
+}
+#report-body .kpi-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 10px;
+}
+#report-body .rp-scope {
+  margin: 0 0 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ============================================================
+   v151: Eroeffnung kompakt + Partie nachspielen (Zugliste, Ablauf, Kommentare)
+   ============================================================ */
+.dt-card.op-compact { gap: 8px; padding: 10px 12px; }
+.op-compact .op-about { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.op-compact .op-about b { color: var(--text); font-weight: 600; }
+.op-compact .dt-section { padding-top: 8px; gap: 6px; }
+.op-compact .dt-section.first { border-top: 0; padding-top: 0; }
+.op-compact .drill-pgn { min-height: 0; padding: 6px 9px; }
+.op-compact .dt-row { gap: 6px; }
+.op-nav { gap: 4px; flex-wrap: nowrap; }
+.op-nav .ghost-btn.small { min-width: 30px; padding: 3px 8px; line-height: 1.2; }
+.op-nav .ghost-btn.small.on { border-color: var(--brass); color: var(--brass); }
+.op-nav .pill-select { padding-top: 3px; padding-bottom: 3px; }
+.op-nav .op-spacer { flex: 1 1 auto; }
+.op-nav .primary-btn.small { padding: 5px 12px; font-size: 12px; }
+.op-eval { font: 600 11.5px/1 "JetBrains Mono", monospace; color: var(--muted); min-width: 40px; text-align: right; }
+.op-moves {
+  max-height: 96px; overflow-y: auto; position: relative;
+  font: 12px/1.75 "JetBrains Mono", monospace;
+  padding: 4px 6px; background: var(--ink); border: 1px solid var(--line); border-radius: 8px;
+  scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+}
+.op-moves .op-no { color: var(--muted); margin-left: 4px; }
+.op-moves .op-no:first-child { margin-left: 0; }
+.op-mv { cursor: pointer; padding: 1px 3px; border-radius: 4px; white-space: nowrap; }
+.op-mv:hover { background: rgba(255, 255, 255, .07); }
+.op-mv.on { background: rgba(224, 164, 88, .22); color: var(--brass); }
+.op-mv.bad { color: var(--bad); font-weight: 600; }
+.op-mv.warn { color: #e3a46e; }
+.op-mv.note { text-decoration: underline dotted rgba(224, 164, 88, .7); text-underline-offset: 3px; }
+.op-empty { color: var(--muted); font-family: Inter, system-ui, sans-serif; }
+.op-comment {
+  font-size: 12.5px; line-height: 1.5; padding: 6px 10px; max-height: 90px; overflow-y: auto;
+  border-left: 3px solid var(--brass); background: rgba(224, 164, 88, .07); border-radius: 0 8px 8px 0;
+}
+#op-sum:empty { display: none; }
+.op-break {
+  background: rgba(209, 104, 95, .1); border: 1px solid rgba(209, 104, 95, .4); color: var(--text);
+  border-radius: 8px; padding: 4px 10px; font-size: 12px; cursor: pointer; text-align: left; width: 100%;
+}
+.op-break:hover { border-color: var(--bad); }
+.op-break b { font-family: "JetBrains Mono", monospace; color: var(--bad); }
+.op-ok { font-size: 12px; color: var(--good); }
+.op-key.bad { color: var(--bad); font-weight: 600; }
+.op-key.warn { color: #e3a46e; font-weight: 600; }
+#drill-op-msg:empty { display: none; }
+#drill-op-msg .rep-bad, #drill-op-msg .gen-hint { margin: 0; font-size: 12px; }
+.op-game { color: var(--text); }
+.op-game .op-elo { color: var(--muted); font-weight: 400; font-family: "JetBrains Mono", monospace; font-size: 11px; }
+.op-comment .op-ref {
+  color: #8fb3e6; background: rgba(80, 140, 220, .12); border-radius: 4px; padding: 0 3px;
+  cursor: help; white-space: nowrap;
+}
+.op-comment .op-ref:hover { background: rgba(80, 140, 220, .3); color: #cfe0f7; }
+.op-hint-tg {
+  float: right; margin: 0 0 4px 8px; font-size: 10.5px; padding: 1px 8px; border-radius: 999px;
+  background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); cursor: pointer;
+}
+.op-hint-tg.on { border-color: #508cdc; color: #8fb3e6; }
+
+/* v153: Themen-Liste erbte 16px von der Werkzeugleiste */
+#theme-panel.dropdown-panel { font-size: 13px; }
+#theme-panel .theme-opt { font-size: 13px; }
+
+/* ============================================================
+   v154: Meldungs-Labor, Rang im Kopf + Feuerwerk, Motiv-Quote mit
+   Sicherheitsband, Status kompakter
+   ============================================================ */
+/* Meldungs-Labor (Basis: .anim-lab aus design.css) */
+.anim-lab.msg-lab { width: 460px; left: 12px; bottom: 12px; max-height: calc(100vh - 40px); overflow: hidden; }
+.msg-lab .ml-count { margin-left: 6px; font: 11px "JetBrains Mono", monospace; color: var(--muted); }
+.msg-lab .ml-search {
+  flex: 1 1 auto; min-width: 0; background: var(--panel-2); color: var(--text);
+  border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; font: inherit;
+}
+.msg-lab .ml-only { display: inline-flex; gap: 5px; align-items: center; color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+.msg-lab .ml-list { overflow-y: auto; flex: 1 1 auto; min-height: 0; padding-right: 4px; scrollbar-width: thin; }
+.msg-lab .ml-item { border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; margin: 6px 0; background: rgba(255, 255, 255, .02); }
+.msg-lab .ml-item.changed { border-color: rgba(224, 164, 88, .6); }
+.msg-lab .ml-top { display: flex; align-items: center; gap: 6px; }
+.msg-lab .ml-key { font: 11px "JetBrains Mono", monospace; color: var(--brass); }
+.msg-lab .ml-badge { font-size: 9.5px; text-transform: uppercase; letter-spacing: .06em; color: #1c150b; background: var(--brass); border-radius: 4px; padding: 1px 5px; }
+.msg-lab .ml-item:not(.changed) .ml-badge, .msg-lab .ml-item:not(.changed) [data-act="reset"] { display: none; }
+.msg-lab .ml-btns { margin-left: auto; display: inline-flex; gap: 4px; }
+.msg-lab .ml-btns .al-btn { padding: 2px 8px; font-size: 11px; }
+.msg-lab .ml-where { color: var(--muted); font-size: 11px; margin: 2px 0 4px; }
+.msg-lab .ml-vars { font-family: "JetBrains Mono", monospace; color: #8fb3e6; }
+.msg-lab .ml-text {
+  width: 100%; resize: vertical; background: var(--ink); color: var(--text); border: 1px solid var(--line);
+  border-radius: 7px; padding: 5px 8px; font: 12px/1.45 Inter, system-ui, sans-serif;
+}
+.msg-lab .ml-prev { font-size: 12px; line-height: 1.45; margin-top: 4px; padding: 4px 8px; border-left: 2px solid var(--line); color: var(--text); }
+
+/* Rang im Kopf */
+.brand-rank { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; }
+.brand-rank .brand-tier { font-weight: 600; }
+.brand-bar { position: relative; width: 54px; height: 4px; border-radius: 3px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.brand-bar i { position: absolute; inset: 0 auto 0 0; background: var(--c, var(--brass)); border-radius: 3px; }
+.brand-next { font: 10.5px "JetBrains Mono", monospace; color: var(--muted); }
+#brand-emblem.rank-glow { animation: rankGlow 2.4s ease-out 1; }
+@keyframes rankGlow {
+  0% { filter: drop-shadow(0 0 0 rgba(242, 210, 122, 0)); transform: scale(1); }
+  20% { filter: drop-shadow(0 0 14px rgba(242, 210, 122, .95)); transform: scale(1.18); }
+  100% { filter: drop-shadow(0 0 0 rgba(242, 210, 122, 0)); transform: scale(1); }
+}
+canvas.fireworks { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 300; }
+
+/* Quote je Motiv mit Sicherheitsband */
+.rq-chart { display: flex; flex-direction: column; gap: 2px; }
+.rq-axis, .rq-row { display: grid; grid-template-columns: minmax(90px, 132px) minmax(0, 1fr) 62px; align-items: center; gap: 8px; }
+.rq-axis { height: 16px; }
+.rq-ticks { position: relative; height: 100%; font: 9.5px "JetBrains Mono", monospace; color: var(--muted); }
+.rq-ticks i, .rq-ticks b { position: absolute; bottom: 0; transform: translateX(-50%); font-style: normal; font-weight: 400; }
+.rq-ticks i:first-child { transform: none; }
+.rq-ticks i:nth-child(3) { transform: translateX(-100%); }
+.rq-ticks b { color: var(--brass); }
+.rq-row { height: 18px; font-size: 12px; border-radius: 4px; }
+.rq-row:hover { background: rgba(255, 255, 255, .035); }
+.rq-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rq-track { position: relative; height: 100%; }
+.rq-track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--line); }
+.rq-track::after { content: ""; position: absolute; left: var(--rq-mean); top: 2px; bottom: 2px; width: 1px; background: rgba(224, 164, 88, .45); }
+.rq-band { position: absolute; top: 50%; height: 6px; transform: translateY(-50%); border-radius: 3px; opacity: .28; }
+.rq-dot { position: absolute; top: 50%; width: 8px; height: 8px; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px var(--panel); z-index: 1; }
+.rq-val { text-align: right; font-size: 11.5px; white-space: nowrap; }
+.rq-val small { color: var(--muted); margin-left: 4px; font-size: 10px; }
+.rq-more { margin-top: 6px; }
+.rq-note { margin: 6px 0 0; }
+
+/* Status kompakter */
+#status-body .s-done { font-size: 12px; color: var(--good); margin: 2px 0 6px; }
+#status-body .s-weak { display: flex; flex-wrap: wrap; gap: 5px; margin: 2px 0 8px; }
+#status-body .s-chip {
+  display: inline-flex; align-items: baseline; gap: 5px; font-size: 12px; padding: 3px 9px; border-radius: 999px;
+  background: rgba(209, 104, 95, .08); border: 1px solid rgba(209, 104, 95, .35); cursor: default;
+}
+#status-body .s-chip b { font-family: "JetBrains Mono", monospace; font-weight: 600; font-size: 11.5px; }
+#status-body .s-chip small { color: var(--muted); font-size: 10px; }
+#status-body .s-chip.on { border-color: var(--brass); background: rgba(224, 164, 88, .14); color: var(--text); }
+
+/* ============================================================
+   v155: Modus-Waehler, Hellmode, Sprache, Fehler-Erkenntnisse
+   ============================================================ */
+/* Alte Schalter bleiben als Zustand im DOM, sichtbar ist der Waehler */
+.tool-auto.has-picker .switch-row > .switch { display: none; }
+.tool-auto.has-picker .switch-row { display: none; }
+#wp-open { display: none; }
+.mode-pick {
+  display: inline-flex; flex-wrap: wrap; gap: 2px; align-items: center;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 2px;
+}
+.mode-pick button {
+  background: transparent; border: 0; color: var(--muted); cursor: pointer;
+  font: 600 11.5px/1 Inter, system-ui, sans-serif; padding: 6px 10px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.mode-pick button:hover { color: var(--text); }
+.mode-pick button.on { background: var(--brass); color: #1c150b; }
+.mode-pick button[data-mode="hell"].on { background: #c0392b; color: #fff; }
+.mode-pick button[data-mode="hell"]:not(.on):hover { color: #e57368; }
+.mode-pick .mode-info {
+  width: 22px; height: 22px; padding: 0; justify-content: center; border: 1px solid var(--line);
+  font-family: Georgia, serif; font-style: italic; margin-left: 2px;
+}
+.mode-pick #utm-report-btn { margin-left: 4px; }
+.mode-pick .review-due { margin-left: 2px; }
+.mode-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin-top: 10px; }
+.mode-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--panel-2); }
+.mode-card.on { border-color: var(--brass); }
+.mode-card .mc-head { display: flex; align-items: center; gap: 8px; }
+.mode-card .mc-head b { font-family: "Space Grotesk", sans-serif; font-size: 15px; }
+.mode-card .mc-tag {
+  font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px;
+}
+.mode-card .mc-head .ghost-btn { margin-left: auto; }
+.mode-card .mc-text { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--text); }
+
+/* Sprache */
+.lang-row { margin: 4px 0 10px; }
+.lang-row .select { max-width: 220px; }
+
+/* Fehler-Erkenntnisse */
+.ins-sum { font-size: 13px; margin: 0 0 8px; }
+.ins-list { display: flex; flex-direction: column; gap: 8px; }
+.ins-card {
+  display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center;
+  padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, .02);
+}
+.ins-card.bad { border-color: rgba(209, 104, 95, .45); background: rgba(209, 104, 95, .06); }
+.ins-card.good { border-color: rgba(99, 181, 126, .45); background: rgba(99, 181, 126, .06); }
+.ins-ic {
+  width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  font: 700 13px/1 Inter, system-ui, sans-serif;
+}
+.ins-card.bad .ins-ic { background: rgba(209, 104, 95, .18); color: var(--bad); }
+.ins-card.good .ins-ic { background: rgba(99, 181, 126, .18); color: var(--good); }
+.ins-text { margin: 0; font-size: 13.5px; line-height: 1.45; }
+.ins-ev { margin: 4px 0 0; font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.ins-bar { position: relative; width: 90px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .08); flex: 0 0 auto; }
+.ins-bar .obs { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--muted); }
+.ins-card.bad .ins-bar .obs { background: var(--bad); }
+.ins-card.good .ins-bar .obs { background: var(--good); }
+.ins-bar .exp { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--text); opacity: .8; }
+.ins-none, .ins-thin { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+details.detail-raw { border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; margin: 4px 0; }
+details.detail-raw > summary { cursor: pointer; padding: 10px 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+details.detail-raw[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 10px; }

@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Puzzletrainer</title>
+  <!-- Vendor 1 (22.12.): Schriften, chessground und three.js liegen lokal unter /vendor/ -->
+  <link rel="stylesheet" href="/vendor/fonts/fonts.css" />
+  <link rel="stylesheet" href="/vendor/chessground/chessground.base.css" />
+  <link rel="stylesheet" href="/vendor/chessground/chessground.brown.css" />
+  <link rel="stylesheet" href="/vendor/chessground/chessground.cburnett.css" />
+  <!-- Cache-Version: "auto" ersetzt app.py beim Ausliefern durch den Dateistand -->
+  <link rel="stylesheet" href="/css/style.css?v=auto" />
+  <link rel="stylesheet" href="/css/design.css?v=auto" />
+  <link rel="stylesheet" href="/css/features.css?v=auto">
+  <!-- three.js fuer die 3D-Ansicht (board3d.js); Import-Map noetig fuer eigene GLB-Modelle -->
+  <script type="importmap">
+  { "imports": {
+      "three": "/vendor/three/build/three.module.min.js",
+      "three/addons/": "/vendor/three/examples/jsm/"
+  } }
+  </script>
+</head>
+<body>
+  <!-- Kopfleiste: Titel links, Einstellungen rechts -->
+  <header class="topbar">
+    <div class="brand">
+      <div id="brand-emblem" class="brand-emblem" title="Dein aktueller Rang"></div>
+      <div class="brand-text">
+        <span class="eyebrow">Taktik-Training</span>
+        <h1>Puzzletrainer</h1>
+        <span id="brand-rank" class="brand-rank"></span>
+        <span id="brand-perf" class="brand-perf"></span>
+        <span id="brand-today" class="brand-today"></span>
+
+      </div>
+    </div>
+
+    <div class="toolbar compact">
+      <div class="tool tool-profile">
+        <label class="tool-label">Profil</label>
+        <select id="profile-select" class="tool-select"></select>
+      </div>
+
+      <div class="tool tool-db">
+        <label class="tool-label">Datenbank</label>
+        <div style="display:flex;gap:6px;align-items:center">
+          <select id="collection-select" class="tool-select"></select>
+          <button id="db-default" class="ghost-btn small db-default-btn" type="button"
+                  title="Diese Datenbank beim Start vorauswaehlen">&#9733; Standard</button>
+        </div>
+      </div>
+
+      <div class="tool" id="tag-filter-wrap" hidden>
+        <label class="tool-label">Art</label>
+        <select id="tag-filter" class="tool-select"></select>
+      </div>
+
+      <div class="tool" id="tool-themes">
+        <label class="tool-label">Themen</label>
+        <div class="dropdown" id="theme-dropdown">
+          <button class="tool-select dropdown-btn" id="theme-btn" type="button">
+            <span id="theme-btn-label">Alle</span><span class="caret">&#9662;</span>
+          </button>
+          <div class="dropdown-panel" id="theme-panel" hidden></div>
+        </div>
+      </div>
+
+      <div class="tool tool-range" id="tool-rating">
+        <label class="tool-label">Rating
+          <span class="mono tool-val"><span id="r-min-val">1500</span>&ndash;<span id="r-max-val">1700</span></span>
+        </label>
+        <div class="range" id="range">
+          <div class="range-track"><div class="range-fill" id="range-fill"></div></div>
+          <input type="range" id="r-min" min="400" max="3000" step="50" value="1500" />
+          <input type="range" id="r-max" min="400" max="3000" step="50" value="1700" />
+        </div>
+      </div>
+
+      <div class="tool tool-auto">
+        <label class="tool-label">Modus</label>
+        <div class="switch-row">
+          <label class="switch">
+            <input type="checkbox" id="auto-mode" />
+            <span class="switch-track"><span class="switch-knob"></span></span>
+            <span class="switch-text">Automatik</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="challenger-mode" />
+            <span class="switch-track"><span class="switch-knob"></span></span>
+            <span class="switch-text">Challenger</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="utm-mode" />
+            <span class="switch-track"><span class="switch-knob"></span></span>
+            <span class="switch-text">UTM</span>
+          </label>
+          <label class="switch" title="F&auml;llige Wiederholungen aus dem Planer (alte Fehler)">
+            <input type="checkbox" id="review-mode" />
+            <span class="switch-track"><span class="switch-knob"></span></span>
+            <span class="switch-text">Wiederholen <span id="review-due" class="review-due" hidden></span></span>
+          </label>
+          <button id="utm-report-btn" class="ghost-btn small" type="button" title="UTM-Bericht" hidden>UTM-Bericht</button>
+        </div>
+        <span id="brand-auto" class="brand-auto" hidden>
+          <span id="brand-auto-text"></span>
+          <span class="brand-auto-bar"><i id="brand-auto-fill"></i></span>
+        </span>
+      </div>
+
+      <div class="tool-spacer"></div>
+
+      <div class="tool">
+        <label class="tool-label">Eigene Puzzles</label>
+        <button id="gen-open" class="tool-select" type="button">Aus meinen Partien</button>
+        <button id="wp-open" class="tool-select" type="button" title="Feste Sets in Zyklen immer schneller l&ouml;sen">Woodpecker</button>
+      </div>
+
+      <div class="tool">
+        <label class="tool-label">Optik</label>
+        <button id="settings-btn" class="tool-select" type="button" title="Aussehen &amp; Ton" aria-label="Aussehen &amp; Ton">Aussehen &amp; Ton</button>
+        <button id="emote-test" class="ghost-btn small" type="button" title="Gegner-Emote testen">Emote testen</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="notice" id="notice" hidden>
+    <button class="hint-close" id="notice-close" type="button" title="ausblenden">&times;</button>
+    <div id="notice-text"></div>
+  </div>
+
+  <main class="desk">
+    <!-- Eigenstaendige Trainer am linken Rand. Eigener Modus, zaehlt NICHT
+         in die Puzzlewertung. -->
+    <nav class="trainer-rail" aria-label="Weitere Trainer">
+      <button id="drill-endgame-btn" class="drill-btn" type="button"
+              title="Forciert mattsetzen, Engine verteidigt optimal">Endspiel</button>
+      <button id="drill-calc-btn" class="drill-btn" type="button"
+              title="Abtausch rechnen und besten Zug finden">Kalkulation</button>
+      <button id="drill-opening-btn" class="drill-btn" type="button"
+              title="Ab welchem Zug steht man schlechter">Er&ouml;ffnung</button>
+      <button id="rep-btn" class="drill-btn" type="button"
+              title="Eroeffnungsrepertoire als Karteikarten">Movetrainer</button>
+      <button id="trainer-exit" class="drill-btn exit" type="button" hidden
+              title="Trainermodus verlassen">&larr; Puzzle</button>
+      <span id="trainer-active" class="rail-active" hidden></span>
+    </nav>
+    <!-- LINKS: Brett -->
+    <section class="board-col">
+      <div id="puzzle-top">
+      <div class="puzzle-meta">
+        <div class="meta-block">
+          <span class="meta-label">Am Zug</span>
+          <span id="side-to-move" class="meta-value">-</span>
+        </div>
+        <div class="meta-block">
+          <span class="meta-label">Rating</span>
+          <span id="puzzle-rating" class="meta-value mono">-</span>
+        </div>
+        <div class="meta-block">
+          <span class="meta-label">Motive</span>
+          <div id="theme-chips" class="theme-chips blurred"></div>
+        </div>
+        <div class="meta-block" id="marker-block" hidden>
+          <span class="meta-label">Herkunft</span>
+          <div id="marker-chips" class="marker-chips"></div>
+        </div>
+      </div>
+
+      <div id="exam-bar" class="test-bar exam" hidden>
+        <span id="exam-progress" class="mono">Pruefung</span>
+        <div class="test-track"><div id="exam-fill" class="test-fill"></div></div>
+        <span id="exam-lives" class="exam-lives"></span>
+        <button id="exam-abort" class="link-btn" type="button">abbrechen</button>
+      </div>
+
+      <div id="test-bar" class="test-bar" hidden>
+        <span id="test-progress" class="mono">Test</span>
+        <div class="test-track"><div id="test-fill" class="test-fill"></div></div>
+        <button id="test-abort" class="link-btn" type="button">abbrechen</button>
+      </div>
+
+      </div><!-- /puzzle-top -->
+
+      <!-- Kopfzeile im Trainermodus, direkt ueber dem Brett -->
+      <div id="trainer-head" class="trainer-head" hidden>
+        <div class="meta-block">
+          <span class="meta-label">Trainer</span>
+          <span id="trainer-title" class="meta-value trainer-title"></span>
+        </div>
+        <div class="meta-block th-task">
+          <span class="meta-label">Aufgabe</span>
+          <span id="trainer-task" class="meta-value th-task-val"></span>
+        </div>
+        <div id="trainer-engine" class="drill-engine"></div>
+      </div>
+
+      <div class="board-frame">
+        <div id="board" class="cg-wrap"></div>
+        <div class="board-side" id="board-side">
+          <div id="warn-icon" class="side-icon warn" hidden
+               title="Dieses Puzzle hattest du schon einmal falsch.">!</div>
+          <div id="mistake-icon" class="side-icon miss" hidden></div>
+        </div>
+      </div>
+
+      <div id="trainer-turn" class="drill-turn" hidden></div>
+
+      <div id="puzzle-bottom">
+      <div class="action-row">
+        <div class="btn-row">
+          <button id="next-btn" class="primary-btn" type="button">N&auml;chstes Puzzle</button>
+          <button id="reveal-btn" class="ghost-btn" type="button">L&ouml;sung zeigen</button>
+          <button id="ana-btn" class="ghost-btn" type="button" disabled title="Nach dem L&ouml;sen: Stellung frei weiterspielen und mit der Engine pr&uuml;fen">Analysieren</button>
+          <span class="ana-ctl">
+            <button id="ana-prev" class="ghost-btn" type="button" title="Zug zur&uuml;ck (Pfeil links)">&#9664;</button>
+            <button id="ana-next" class="ghost-btn" type="button" title="Zug vor (Pfeil rechts)">&#9654;</button>
+            <button id="ana-exit" class="ghost-btn" type="button" title="Zur&uuml;ck zum Puzzle">Beenden</button>
+          </span>
+          <span class="btn-group">
+            <button id="test-btn" class="measure-btn" type="button">Test</button>
+            <button id="exam-btn" class="measure-btn" type="button">Pr&uuml;fung</button>
+          </span>
+        </div>
+      </div>
+
+      <div id="auto-status" class="auto-status" hidden>
+        <span id="auto-status-text"></span>
+        <button class="hint-close" id="auto-status-close" type="button" title="ausblenden">&times;</button>
+      </div>
+      </div><!-- /puzzle-bottom -->
+
+
+    </section>
+
+    <div id="splitter" class="splitter" title="Ziehen: Analyse schmaler, Brett groesser"><span></span></div>
+
+    <!-- RECHTS: Analyse als Cockpit mit Tabs -->
+    <aside class="analysis-col" id="analysis-col">
+      <!-- Trainerbereich: ersetzt im Trainermodus die Analyse-Tabs -->
+      <div id="trainer-panel" class="trainer-panel" hidden>
+        <div class="analysis-head">
+          <span class="analysis-title" id="trainer-panel-title">Trainer</span>
+          <span class="trainer-head-right">
+            <button id="trainer-flip" class="ghost-btn small" type="button"
+                    title="Brett drehen">&#8645; Drehen</button>
+            <button id="trainer-close" class="ghost-btn small" type="button">Schlie&szlig;en</button>
+          </span>
+        </div>
+        <div id="drill-picker" class="drill-picker"></div>
+        <div id="rep-lines" class="rep-lines" hidden></div>
+        <div class="rail-row" id="rep-actions" hidden>
+          <button class="ghost-btn small" id="rep-new" type="button">Neu anlegen</button>
+        </div>
+        <div id="drill-panel" class="drill-panel"></div>
+        <div id="rep-panel" class="drill-panel" hidden></div>
+        <div id="drill-log" class="drill-log"></div>
+      </div>
+
+      <!-- Puzzle-Analyse (nach dem Loesen): Engine-Varianten + Zugliste -->
+      <div id="pz-ana" class="pz-ana" hidden>
+        <div class="analysis-head">
+          <span class="analysis-title">Puzzle-Analyse</span>
+          <label class="pz-ana-eng"><input type="checkbox" id="pz-ana-engine"> Engine</label>
+          <a id="pz-ana-lichess" class="ghost-btn small" target="_blank" rel="noopener" title="Diese Stellung im Lichess-Analysebrett öffnen">Lichess &#8599;</a>
+        </div>
+        <div id="pz-ana-lines" class="pz-ana-lines"></div>
+        <div id="pz-ana-moves" class="pz-ana-moves"></div>
+        <p class="gen-hint">Freie Züge zählen nicht zur Wertung. Pfeiltasten blättern, Klick auf einen Zug springt dorthin.</p>
+      </div>
+      <div id="analysis-normal">
+      <div class="analysis-head">
+        <span class="analysis-title">Analyse</span>
+        <button id="analysis-collapse" class="ghost-btn small" type="button" title="Analyse-Spalte ausblenden">Spalte ausblenden</button>
+      </div>
+
+      <!-- Tab-Leiste -->
+      <div class="tab-bar" id="tab-bar">
+        <button class="tab-btn on" data-tab="status">Status</button>
+        <button class="tab-btn" data-tab="analyse">Analyse</button>
+        <button class="tab-btn" data-tab="overview">Langzeitauswertung</button>
+      </div>
+
+      <!-- Tab: Status (UTM-Cockpit) -->
+      <div class="tab-content" data-tab="status">
+        <div class="status-head">
+          <span class="analysis-title">Trainingsstatus</span>
+          <button id="status-refresh" class="ghost-btn small" type="button">Aktualisieren</button>
+        </div>
+        <div id="status-pulse" class="pulse-row"></div>
+        <div id="status-body"><p class="gen-hint">Wird geladen &hellip;</p></div>
+      </div>
+
+      <!-- Tab: Mehr (Radar + Rang + Schwaechen + Telemetrie) -->
+      <div class="tab-content" data-tab="overview" hidden>
+
+        <div id="telemetry" class="telemetry"></div>
+
+        <section class="panel" id="lz-mini">
+          <div class="status-head">
+            <span class="analysis-title">Fortschritt &uuml;ber Zeit</span>
+            <span class="scope-badge">gesamt</span>
+          </div>
+          <div id="mini-history"></div>
+        </section>
+
+        <section class="panel" id="rank-panel">
+          <div class="stats-head">
+            <h2 class="panel-title">Rang
+              <button class="help-btn" data-help="rank" type="button">?</button>
+            </h2>
+            <span id="rank-line" class="rank-line mono"></span>
+          </div>
+          <div class="help-text" data-help-for="rank" hidden></div>
+          <div id="level-badge"></div>
+          <div id="rank-ladder" class="rank-ladder"></div>
+        </section>
+
+        <section class="panel" id="progress-panel">
+          <div class="collapser-head collapser" data-target="progress-body">
+            <h2 class="panel-title" style="margin:0">Schw&auml;chen
+              <button class="help-btn" data-help="ledger" type="button">?</button>
+            </h2>
+            <div class="period-switch" id="period-switch">
+              <button type="button" data-days="1">1T</button>
+              <button type="button" data-days="3">3T</button>
+              <button type="button" data-days="7">7T</button>
+              <button type="button" data-days="14" class="on">14T</button>
+              <button type="button" data-days="0">Gesamt</button>
+            </div>
+          </div>
+          <div class="help-text" data-help-for="ledger" hidden></div>
+          <div id="progress-body">
+            <div class="quest-head">
+              <span class="quest-title">Schw&auml;chste Motive
+                <span id="level-coverage" class="coverage mono"></span>
+              </span>
+              <span id="overall" class="preview mono">-</span>
+            </div>
+            <div id="quest-list" class="quest-list"></div>
+
+            <div class="panel-actions">
+              <button id="ledger-toggle" class="ghost-btn small" type="button">Alle anzeigen</button>
+              <button id="rank-toggle" class="ghost-btn small" type="button">Alle Motive</button>
+            </div>
+
+            <div id="ledger" hidden></div>
+            <div id="ledger-rest" hidden></div>
+            <div id="rank-duo" class="rank-duo"></div>
+            <div id="level-chips" class="level-chips" hidden></div>
+          </div>
+        </section>
+
+        <div class="collapsible">
+          <div class="collapser-head collapser" data-target="sec-training" data-load="loadReport">
+            <h2 class="panel-title" style="margin:0">Trainingsbericht
+              <button class="help-btn" data-help="training" type="button">?</button>
+            </h2>
+            <span class="collapse-icon">&#9660;</span>
+          </div>
+          <div class="help-text" data-help-for="training" hidden></div>
+            <div id="sec-training" class="collapse-body">
+            <div class="report-head">
+              <div class="shadow-switch" id="report-scope" title="Zeitraum des Berichts">
+                <button type="button" data-scope="recent">Letzte 100</button>
+                <button type="button" data-scope="7">7 T</button>
+                <button type="button" data-scope="30">30 T</button>
+                <button type="button" data-scope="all" class="on">Gesamt</button>
+              </div>
+              <button id="report-save" class="ghost-btn small" type="button">Bericht exportieren</button>
+            </div>
+            <div class="report-snap-row">
+              <label class="snap-label">Vergleich</label>
+              <select id="snapshot-select" class="snap-select">
+                <option value="">Kein Vergleich</option>
+              </select>
+              <div class="shadow-switch" id="snap-grouping">
+                <button type="button" data-group="week" class="on">Woche</button>
+                <button type="button" data-group="month">Monat</button>
+              </div>
+            </div>
+            <span id="report-compare-note" class="gen-hint"></span>
+            <div id="report-summary" class="result-grid"></div>
+            <div id="report-body"></div>
+          </div>
+        </div>
+
+        <div class="collapsible" id="lz-verlauf">
+          <div class="collapser-head collapser collapsed" data-target="lz-mistakes-body">
+            <h2 class="panel-title" style="margin:0">Fehlerliste <span class="scope-badge">gesamt</span></h2>
+            <span class="collapse-icon">&#9660;</span>
+          </div>
+          <div id="lz-mistakes-body" class="collapse-body hidden">
+            <div id="lz-mistakes"><p class="stat-empty">Wird geladen &hellip;</p></div>
+          </div>
+        </div>
+
+        <div id="today-summary" class="today-summary" hidden></div>
+
+        
+      </div>
+
+      <!-- Tab: Analyse (4 einklappbare Sectionen) -->
+      <div class="tab-content" data-tab="analyse" hidden>
+
+        <!-- 1. Leistung pro Motiv -->
+        <section class="panel panel-hero">
+          <div class="stats-head">
+            <h2 class="panel-title">Leistung pro Motiv
+              <button class="help-btn" data-help="radar" type="button">?</button>
+              <button id="radar-expand" class="ghost-btn" type="button" title="Vergroessern">&#x26F6;</button>
+            </h2>
+            <div class="shadow-switch" id="shadow-switch">
+              <button type="button" data-days="1">1T</button>
+              <button type="button" data-days="3">3T</button>
+              <button type="button" data-days="7">7T</button>
+              <button type="button" data-days="14" class="on">14T</button>
+              <button type="button" data-days="0">Gesamt</button>
+            </div>
+          </div>
+          <div class="help-text" data-help-for="radar" hidden></div>
+          <div id="radar"></div>
+        </section>
+
+        <!-- 2. Motive & Zeit -->
+        <div class="collapsible">
+          <div class="collapser-head collapser" data-target="sec-motives">
+            <h2 class="panel-title" style="margin:0">Motive &amp; Zeit
+              <button class="help-btn" data-help="motives" type="button">?</button>
+            </h2>
+            <div class="shadow-switch" id="analyse-window">
+              <button type="button" data-days="1">1T</button>
+              <button type="button" data-days="3">3T</button>
+              <button type="button" data-days="7">7T</button>
+              <button type="button" data-days="14" class="on">14T</button>
+              <button type="button" data-days="0">Gesamt</button>
+            </div>
+            <span class="collapse-icon">&#9660;</span>
+          </div>
+          <div class="help-text" data-help-for="motives" hidden></div>
+          <div id="sec-motives" class="collapse-body">
+            <h3 class="sub-title">Entwicklung<span class="scope-badge" id="badge-history">gesamt</span></h3>
+            <div id="mz-history"></div>
+            <h3 class="sub-title">Leistung nach Puzzle-St&auml;rke<span class="scope-badge" id="badge-profile">gesamt</span></h3>
+            <div id="mz-profile"></div>
+          </div>
+        </div>
+
+        <!-- 3. Tempo & Sicherheit -->
+        <div class="collapsible">
+          <div class="collapser-head collapser" data-target="sec-mastery" data-load="loadMastery">
+            <h2 class="panel-title" style="margin:0">Tempo &amp; Sicherheit
+              <button class="help-btn" data-help="speed" type="button">?</button>
+              <button id="mastery-expand" class="ghost-btn" type="button" title="Streudiagramm &ouml;ffnen">&#x26F6;</button>
+            </h2>
+            <span class="collapse-icon">&#9660;</span>
+          </div>
+          <div class="help-text" data-help-for="speed" hidden></div>
+          <div id="sec-mastery" class="collapse-body">
+            <div id="mastery-body"></div>
+          </div>
+        </div>
+
+        <!-- 4. Fehlerprofil -->
+        <div class="collapsible">
+          <div class="collapser-head collapser" data-target="sec-pattern" data-load="loadPatternTeaser">
+            <h2 class="panel-title" style="margin:0">Fehlerprofil
+              <button class="help-btn" data-help="pattern" type="button">?</button>
+            </h2>
+            <span class="collapse-icon">&#9660;</span>
+          </div>
+          <div class="help-text" data-help-for="pattern" hidden></div>
+          <div id="sec-pattern" class="collapse-body">
+            <div id="pattern-teaser"></div>
+            <button id="detail-open" class="ghost-btn small" type="button">Fehlerprofil &ouml;ffnen</button>
+          </div>
+        </div>
+
+        <!-- 5. Fehlerliste -->
+        <div class="collapsible">
+          <h3 class="sub-title collapser collapsed" data-target="mz-mistakes">Fehlerliste<span class="scope-badge" id="badge-mistakes">offen &middot; aktuell</span> <span class="collapse-icon">&#9660;</span></h3>
+          <div id="mz-mistakes" class="collapse-body hidden"></div>
+        </div>
+
+        <!-- 6. Motiv-Kombinationen -->
+        <div class="collapsible">
+          <h3 class="sub-title collapser collapsed" data-target="mz-correlations">Motiv-Kombinationen <span class="collapse-icon">&#9660;</span>
+            <button class="help-btn" data-help="correlations" type="button" style="float:right">?</button>
+          </h3>
+          <div class="help-text" data-help-for="correlations" hidden></div>
+          <div id="mz-correlations" class="collapse-body hidden"></div>
+        </div>
+
+        <!-- 7. Zuverlaessigkeit nach Motiv -->
+        <div class="collapsible">
+          <h3 class="sub-title collapser collapsed" data-target="mz-consistency">Zuverl&auml;ssigkeit nach Motiv <span class="collapse-icon">&#9660;</span></h3>
+          <div id="mz-consistency" class="collapse-body hidden"></div>
+        </div>
+      </div>
+
+      </div><!-- /analysis-normal -->
+    </aside>
+
+    <div class="msg-box" id="messages-panel">
+        <div class="msg-box-head">
+          <span class="msg-box-title">Nachrichten</span>
+          <div id="msg-filters" class="msg-filters"></div>
+          <button id="msg-filter-toggle" class="ghost-btn small" type="button" title="Welche Nachrichten angezeigt werden">Filter</button>
+          <span id="msg-resize" class="msg-resize" title="H&ouml;he ziehen">&#8942;&#8942;</span>
+          <button id="messages-toggle" class="ghost-btn small" type="button" title="Nachrichten ein-/ausklappen">Ausblenden</button>
+        </div>
+        <div class="msg-cols">
+          <section class="msg-col">
+            <div class="msg-col-head">Verlauf <span id="msg-count" class="msg-count"></span></div>
+            <div id="messages" class="messages" data-empty="Noch nichts &ndash; gel&ouml;ste Puzzles und Z&uuml;ge erscheinen hier."></div>
+          </section>
+          <section class="msg-col msg-col-events">
+            <div class="msg-col-head">Ereignisse &amp; Hinweise <span id="msg-events-count" class="msg-count"></span></div>
+            <div id="msg-events" class="messages" data-empty="Keine Hinweise. Meilensteine, UTM-Schritte und Warnungen landen hier."></div>
+          </section>
+        </div>
+      </div>
+
+  </main>
+
+  <!-- Generator-Overlay -->
+  <div id="gen-overlay" class="overlay" hidden>
+    <div class="modal">
+      <button class="modal-close" id="gen-close" type="button">&times;</button>
+      <h2 class="panel-title">Partien analysieren <button id="gen-tour-open" class="ghost-btn small" type="button" title="Kurzanleitung noch einmal zeigen">Anleitung</button></h2>
+      <p class="modal-note">Analysiert deine Partien lokal mit Stockfish. Braucht eine Stockfish-Binary und <span class="mono">pip install chess requests</span>.</p>
+      <div id="gen-tour" class="tour-box" hidden></div>
+
+      <label class="field-label">Modus</label>
+      <select id="gen-mode" class="select">
+        <option value="review">Game-Review (nur meine Sicht)</option>
+        <option value="tactics">Alle Taktiken der Partie</option>
+      </select>
+      <p class="gen-hint">Review: deine verpassten Chancen und die Zuege, mit denen du Gegner-Taktiken erlaubt hast.</p>
+
+      <label class="gen-check" id="gen-found-wrap"><input type="checkbox" id="gen-found" checked> Auch Taktiken, die ich gefunden habe</label>
+
+      <label class="field-label">Stockfish-Pfad</label>
+      <input id="gen-engine" class="select" type="text" placeholder="C:\stockfish\stockfish-windows-x86-64-avx2.exe" />
+      <p class="gen-hint">Leer lassen = hinterlegter Pfad. Ein neuer Pfad wird gepr&uuml;ft (Dateiname stockfish&hellip;) und auf dem Rechner hinterlegt.</p>
+
+      <label class="field-label">Lichess-Name</label>
+      <input id="gen-user" class="select" type="text" placeholder="DeinLichessName" />
+
+      <label class="field-label">Sammlungsname</label>
+      <input id="gen-name" class="select" type="text" value="MeineFehler" />
+
+      <label class="field-label" id="gen-perf-label">Zeitformate</label>
+      <div class="gen-perf">
+        <label><input type="checkbox" value="bullet"> Bullet</label>
+        <label><input type="checkbox" value="blitz" checked> Blitz</label>
+        <label><input type="checkbox" value="rapid" checked> Rapid</label>
+        <label><input type="checkbox" value="classical" checked> Classical</label>
+      </div>
+
+      <label class="gen-check"><input type="checkbox" id="gen-rated" checked> Nur gewertete Partien</label>
+
+      <label class="field-label">Partien: <span id="gen-games-val" class="mono">20</span></label>
+      <input id="gen-games" type="range" min="5" max="300" step="5" value="20" class="wide-range" />
+
+      <label class="field-label">Tiefe schnell (Bullet/Blitz): <span id="gen-depth-val" class="mono">16</span></label>
+      <input id="gen-depth" type="range" min="10" max="24" step="1" value="16" class="wide-range" />
+
+      <label class="field-label">Tiefe langsam (Rapid/Classical): <span id="gen-depths-val" class="mono">20</span></label>
+      <input id="gen-depths" type="range" min="12" max="28" step="1" value="20" class="wide-range" />
+
+      <label class="field-label">Mindestzuege: <span id="gen-minmoves-val" class="mono">1</span></label>
+      <input id="gen-minmoves" type="range" min="1" max="4" step="1" value="1" class="wide-range" />
+      <p class="gen-hint">1 = auch einzuegige Aufgaben. 2+ = nur laengere Kombinationen.</p>
+
+      <button id="gen-start" class="primary-btn" type="button">Generierung starten</button>
+
+      <div id="gen-quiet-box" class="gen-quiet">
+        <label class="field-label">Vergleichsstellungen für „Ist hier was?“</label>
+        <p class="gen-hint">Holt aus deinen Partien Stellungen, in denen du am Zug warst und es
+          <b>nichts</b> Forciertes gab – damit „Ist hier was?“ mit deiner Sammlung auch Nein-Aufgaben hat.
+          Nimmt Lichess-Name, Sammlungsname, Zeitformate, Partien und Tiefe schnell von oben.
+          Die Puzzles der Sammlung bleiben unverändert. Neu erzeugte Sammlungen bekommen sie automatisch.</p>
+        <p class="gen-hint">Bestand für <span id="gen-quiet-name" class="mono">MeineFehler</span>:
+          <span id="gen-quiet-count" class="mono">–</span></p>
+        <button id="gen-quiet" class="ghost-btn" type="button">Nur Vergleichsstellungen holen</button>
+      </div>
+      <pre id="gen-log" class="gen-log" hidden></pre>
+    </div>
+  </div>
+
+  <!-- Aussehen und Ton -->
+  <div id="settings-overlay" class="overlay" hidden>
+    <div class="modal">
+      <button class="modal-close" id="settings-close" type="button">&times;</button>
+      <h2 class="panel-title">Darstellung &amp; Ton</h2>
+
+      <label class="field-label">Figuren</label>
+      <select id="piece-set" class="select"></select>
+      <p class="gen-hint">Saetze von Lichess. Eigene Saetze: Dateien unter
+        <span class="mono">static/pieces/&lt;name&gt;/wK.svg</span> ablegen und hier ergaenzen.</p>
+
+      <label class="field-label">Rahmen &amp; Stimmung</label>
+      <select id="frame-style" class="select"></select>
+      <p class="gen-hint">Rahmen um das Brett (2D und 3D) und die Umgebung in der 3D-Ansicht.
+        Beim Wechsel werden passende Feldfarben gesetzt &ndash; danach frei &auml;nderbar.</p>
+
+      <label class="field-label">Feldfarben</label>
+      <select id="board-theme" class="select"></select>
+
+      <label class="field-label">3D-Ansicht</label>
+      <label class="gen-check"><input type="checkbox" id="b3d-idle"> Figuren im Ruhezustand leicht lebendig</label>
+      <p class="gen-hint">Alle paar Sekunden eine kleine Geste: Figuren drehen kurz den Kopf, Bauern
+        hopsen einmal &ndash; bevorzugt die Seite am Zug. Zug-, Schlag- und Matt-Animationen laufen immer.</p>
+      <button type="button" id="anim-lab-open" class="ghost-btn small">Animations-Labor &ouml;ffnen (Dev)</button>
+      <p class="gen-hint">Spielt jede Animation auf Knopfdruck ab, auch in Zeitlupe. Kurzbefehl: Strg+Alt+A.</p>
+      <button type="button" id="msg-lab-open" class="ghost-btn small">Meldungs-Labor &ouml;ffnen (Dev)</button>
+      <p class="gen-hint">Alle Texte im Nachrichtenfenster ansehen, &auml;ndern und ausprobieren. Kurzbefehl: Strg+Alt+M.</p>
+
+      <label class="field-label">Ton</label>
+      <label class="gen-check"><input type="checkbox" id="sound-on" checked> Toene abspielen</label>
+      <label class="field-label">Lautstaerke: <span id="vol-val" class="mono">60</span>%</label>
+      <input id="sound-vol" type="range" min="0" max="100" step="5" value="60" class="wide-range" />
+
+      <p class="gen-hint">Zug, Schlagen, Schach, geloest und Fehler haben eigene Toene.
+        Eigene Klaenge: <span class="mono">static/sounds/&lt;name&gt;/</span></p>
+    </div>
+  </div>
+
+  <!-- Pruefungs-/Test-/Einstellungs-Overlays bleiben unveraendert -->
+
+  <!-- Testart waehlen -->
+  <div id="test-chooser" class="overlay" hidden>
+    <div class="modal">
+      <button class="modal-close" id="chooser-close" type="button">&times;</button>
+      <h2 class="panel-title">Test auswaehlen</h2>
+      <p class="modal-note">20 Aufgaben. Der Ratingregler spielt hier keine Rolle - der Test misst,
+        er richtet sich nicht nach deiner Einstellung.</p>
+
+      <div class="choice" id="choice-weakness">
+        <div class="choice-main">
+          <span class="choice-title">Schwaechen-Test</span>
+          <span class="choice-sub">Zieht gezielt aus deinen schwaechsten Motiven, jeweils um deine
+            aktuelle Motiv-Elo herum. Zeigt, ob sich dort etwas bewegt hat.</span>
+        </div>
+        <button class="primary-btn small" type="button">Starten</button>
+      </div>
+
+      <div class="choice" id="choice-allround">
+        <div class="choice-main">
+          <span class="choice-title">Allround-Test</span>
+          <span class="choice-sub">Feste Schwierigkeit, Motive quer gemischt. Zeigt, ob du auf
+            diesem Niveau insgesamt bestehst.</span>
+          <div class="choice-levels" id="allround-levels">
+            <button type="button" data-elo="1000">1000</button>
+            <button type="button" data-elo="1200">1200</button>
+            <button type="button" data-elo="1500" class="on">1500</button>
+            <button type="button" data-elo="1700">1700</button>
+            <button type="button" data-elo="1900">1900</button>
+          </div>
+        </div>
+        <button class="primary-btn small" type="button">Starten</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pruefung -->
+  <div id="exam-overlay" class="overlay" hidden>
+    <div class="modal">
+      <button class="modal-close" id="exam-close" type="button">&times;</button>
+      <h2 class="panel-title">Pruefung</h2>
+      <div id="exam-result" hidden></div>
+      <p class="modal-actions"><button id="exam-report" class="ghost-btn" type="button">Bericht &ouml;ffnen</button></p>
+      <div id="exam-levels"></div>
+    </div>
+  </div>
+
+  <!-- Testergebnis -->
+  <div id="test-overlay" class="overlay" hidden>
+    <div class="modal">
+      <button class="modal-close" id="test-close" type="button">&times;</button>
+      <h2 class="panel-title">Testergebnis</h2>
+      <p class="modal-note" id="test-summary"></p>
+      <div id="test-chart"></div>
+      <div id="test-ledger"></div>
+      <div class="modal-actions">
+        <button id="test-report" class="ghost-btn" type="button">Bericht &ouml;ffnen</button>
+        <button id="test-again" class="primary-btn" type="button">Test wiederholen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FD-1-FEHLERPROFIL-GRUNDGERUEST-v1 -->
+  
+  
+  <div id="detail-overlay" class="overlay" hidden>
+    <section class="modal detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+      <header class="detail-modal-head">
+        <div class="detail-modal-title">
+          <span class="eyebrow">Analyse</span>
+          <h2 id="detail-title" class="panel-title">Fehlerprofil</h2>
+        </div>
+        <div class="detail-modal-actions">
+          <div class="shadow-switch" id="detail-days" aria-label="Zeitraum">
+            <button type="button" data-days="7" class="on">Woche</button>
+            <button type="button" data-days="30">Monat</button>
+            <button type="button" data-days="">Gesamt</button>
+          </div>
+          <button class="modal-close detail-close" id="detail-close" type="button" aria-label="Fehlerprofil schließen">&times;</button>
+        </div>
+      </header>
+      <div id="detail-body" class="detail-scroll"></div>
+    </section>
+  </div>
+
+  <!-- Radar vergroessert -->
+  <div id="radar-overlay" class="overlay" hidden>
+    <div class="modal modal-huge">
+      <button class="modal-close" id="radar-close" type="button">&times;</button>
+      <div class="stats-head">
+        <h2 class="panel-title">Leistung pro Motiv</h2>
+        <div class="shadow-switch" id="shadow-switch-lg">
+          <button type="button" data-days="1">1T</button>
+          <button type="button" data-days="3">3T</button>
+          <button type="button" data-days="7">7T</button>
+          <button type="button" data-days="14" class="on">14T</button>
+          <button type="button" data-days="0">Gesamt</button>
+        </div>
+      </div>
+      <div id="radar-large"></div>
+    </div>
+  </div>
+
+  <div id="mastery-overlay" class="overlay" hidden>
+    <div class="modal modal-huge">
+      <button class="modal-close" id="mastery-close" type="button">&times;</button>
+      <div class="stats-head">
+        <h2 class="panel-title">Tempo &amp; Sicherheit</h2>
+      </div>
+      <div id="mastery-large"></div>
+    </div>
+  </div>
+
+  <!-- Alle Fehler -->
+  <div id="mistake-overlay" class="overlay" hidden>
+    <div class="modal modal-wide">
+      <button class="modal-close" id="mistake-close" type="button">&times;</button>
+      <h2 class="panel-title">Alle Fehler</h2>
+      <div id="mistake-table"></div>
+    </div>
+  </div>
+
+  <script src="/js/pt_core.js?v=auto"></script>
+  <script src="/js/i18n.js?v=auto"></script>
+  <script src="/js/msg_texts.js?v=auto"></script>
+  <script src="/js/promotion.js?v=auto"></script>
+  <script type="module" src="/js/app.js?v=auto"></script>
+  <script type="module" src="/js/board3d.js?v=auto"></script>
+  <script src="/js/detail_insights.js?v=auto"></script>
+  <script src="/js/insights.js?v=auto"></script>
+  <script src="/js/lz_extras.js?v=auto"></script>
+  <script src="/js/settings_ui.js?v=auto"></script>
+  <script src="/js/fehler_ui.js?v=auto"></script>
+  <script src="/js/ui_fixes.js?v=auto"></script>
+  <script src="/js/taktik_legende.js?v=auto"></script>
+  <script src="/js/bewertungsbalken.js?v=auto"></script>
+  <script src="/js/motif_icons.js?v=auto"></script>
+  <script src="/js/motiv_symbole.js?v=auto"></script>
+  <script src="/js/motiv_elo.js?v=auto"></script>
+  <script src="/js/target_ring.js?v=auto"></script>
+  <script src="/js/status_analyse.js?v=auto"></script>
+  <script src="/js/spirit.js?v=auto"></script>
+  <script src="/js/spirit_widget.js?v=auto"></script>
+  <script src="/js/daily_widget.js?v=auto"></script>
+  <script src="/js/theme_ring.js?v=auto"></script>
+  <script src="/js/lichess_card.js?v=auto"></script>
+  <script src="/js/ui_vorschau.js?v=auto"></script>
+  <script src="/js/settings_gruppen.js?v=auto"></script>
+  <script src="/js/ui_runde5.js?v=auto"></script>
+  <script src="/js/ui_runde4.js?v=auto"></script>
+  <script src="/js/ui_runde3.js?v=auto"></script>
+  <script src="/js/ui_runde2.js?v=auto"></script>
+  <script src="/js/lz_neu.js?v=auto"></script>
+  <script src="/js/ui_runde6.js?v=auto"></script>
+  <script src="/js/balken_analyse.js?v=auto"></script>
+  <script src="/js/sicherheit.js?v=auto"></script>
+  <script src="/js/kopf5.js?v=auto"></script>
+  <script src="/js/status_fokus.js?v=auto"></script>
+  <script src="/js/analyse_flaeche.js?v=auto"></script>
+  <script src="/js/lz_v2.js?v=auto"></script>
+
+  <div id="utm-modal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <button class="close-x" id="utm-modal-close" type="button" title="schliessen">&times;</button>
+      <h3>UTM-Bericht</h3>
+      <div class="sub" id="utm-modal-sub"></div>
+      <div id="utm-modal-body"></div>
+    </div>
+  </div>
+  <div id="toast-host" class="toast-host"></div>
+
+  <div id="emote-host" class="emote-host" hidden></div>
+
+</body>
+</html>

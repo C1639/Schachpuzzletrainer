@@ -1,0 +1,27 @@
+/* Einstiege von Zusatzmodulen, die dieser Stand nicht mitbringt.
+   app.py setzt beim Ausliefern von index.html die Klassen "ohne-<name>" an <html>
+   (siehe ZUSATZ und /api/features in app.py). Kommt ein Modul dazu, faellt seine
+   Klasse weg und die Einstiege sind wieder da. */
+
+/* Minigames: Endspiel, Kalkulation, Eroeffnung */
+.ohne-minigames #drill-endgame-btn,
+.ohne-minigames #drill-calc-btn,
+.ohne-minigames #drill-opening-btn { display: none !important; }
+
+/* Movetrainer und Kurse */
+.ohne-movetrainer #rep-btn { display: none !important; }
+
+/* Eigene Partien: Puzzles aus Partien, Partie-Auswertung */
+.ohne-partien #gen-open { display: none !important; }
+
+/* Kopfzeile: die Beschriftung ueber dem ausgeblendeten Knopf */
+.ohne-partien .tool:has(> #gen-open) > .tool-label { display: none !important; }
+
+/* Entwickler-Werkzeuge (Labore, Schaltpult) */
+.ohne-dev #anim-lab-open,
+.ohne-dev #msg-lab-open,
+.ohne-dev *:has(> .set-dev) { display: none !important; }
+
+/* Coach-Text: die Anbindung an ein Sprachmodell kommt spaeter, der Regeltext bleibt */
+.ohne-coachki #cs-box .cs-row,
+.ohne-coachki #cs-box > .gen-hint { display: none !important; }

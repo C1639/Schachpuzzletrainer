@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Deine Daten - bleiben auf deinem Rechner
+puzzles.db
+trainer.db
+*.db-journal
+*.db-wal
+*.db-shm
+profiles/
+profile.txt
+backups/
+export_attempts.csv
+lichess_db_puzzle.csv*
+
+# Lokale Einstellungen (koennen einen Lichess-Token enthalten)
+engine_settings.json
+online_inhalte.txt
+
+# Vom Installer geladen
+stockfish/
+engines/
+syzygy/
+maia/
+
+# Private Figurensaetze
+static/pieces3d/sets_privat.json
+
+# Editoren und System
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
