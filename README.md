@@ -27,33 +27,85 @@ sich in den Einstellungen umschalten.
 
 ## Was drin ist
 
-| | |
-|---|---|
-| ![Analyse](docs/bilder/analyse.jpg) | ![Langzeitauswertung](docs/bilder/langzeit.jpg) |
-| ![3D-Brett](docs/bilder/brett3d.jpg) | ![Geister-Figuren](docs/bilder/geister.jpg) |
+### Brett und Figuren
 
-**Brett und Figuren**
+<p align="center">
+  <img src="docs/bilder/brett3d.jpg" alt="3D-Brett mit dem Figurensatz „Martys Set“">
+</p>
+
 - 2D-Brett mit [chessground](https://github.com/lichess-org/chessground), dem Brett von Lichess
-- 3D-Brett mit [three.js](https://threejs.org), mit wählbarer Umgebung
-- Figurensätze in 2D: cburnett, Merida, Fantasy, Letter, Pixel und die Geister dieses Projekts
-- Figurensätze in 3D: Klassik, CleanStaunton, Geister, Poly Haven Marmor und „Martys Set“
+- 3D-Brett mit [three.js](https://threejs.org), frei drehbar, mit wählbarer Umgebung:
+  [Klassisch](docs/bilder/umgebung_klassisch.jpg) (heller Raum mit Tisch und Stuhl) oder
+  [Geist](docs/bilder/geister.jpg) (gemütliches Zimmer), auf Wunsch mit Pult für die Züge
+- [Figurensätze in 2D](docs/bilder/figuren_2d.jpg): cburnett, Merida, Fantasy, Letter, Pixel und die Geister dieses Projekts
+- [Figurensätze in 3D](docs/bilder/figuren_3d.jpg): Klassik, CleanStaunton, Geister, Poly Haven Marmor und „Martys Set“
 - Eigene 2D- und 3D-Sätze lassen sich als Ordner dazulegen
 
-**Training**
+**Die Sätze in 2D**
+
+![Figurensätze in 2D: cburnett, Merida, Fantasy, Letter, Pixel, Geister](docs/bilder/figuren_2d.jpg)
+
+**Die Sätze in 3D**
+
+![Figurensätze in 3D: Martys Set, Geister, Klassik, CleanStaunton, Poly Haven Marmor](docs/bilder/figuren_3d.jpg)
+
+| Umgebung „Klassisch“ | Umgebung „Geist“ |
+|---|---|
+| ![3D-Brett in der Umgebung Klassisch](docs/bilder/umgebung_klassisch.jpg) | ![Geister-Figuren in der Umgebung Geist](docs/bilder/geister.jpg) |
+
+### Training
+
 - Trainingsmodi: Manuell, Fordernd, Ultimate, Hellmode, Wiederholen, Woodpecker
 - Ultimate stuft erst jedes Motiv ein, vermisst es dann und trainiert danach die Schwächen
+  ([Trainingsstatus im Bild](docs/bilder/training.jpg))
 - Test und Prüfung als feste Messungen
 - Fehler kommen in einen Wiederholungsplan mit wachsenden Abständen
 - Nach einem Fehlversuch erklärt ein kurzer Text den richtigen Zug
+- Nach dem Lösen: [freie Analyse mit Stockfish](docs/bilder/puzzle_analyse.jpg) mit den besten Zügen,
+  Pfeilen und Bewertungsbalken
 
-**Auswertung**
-- Elo je Motiv mit Angabe, wie sicher der Wert ist
-- Status: Fokus-Motive, Trainingstage, Stand von heute
-- Analyse: Radar je Motiv, Quote, Fehlerarten, Fehlerliste, Zielscheibe
-- Langzeitauswertung: Eloentwicklung, Motive gegen normal, Leistung nach Puzzle-Stärke
-- Freiwillig: Vergleich mit den eigenen Lichess-Puzzle-Versuchen
+![Puzzle-Analyse mit Engine, Pfeil und Bewertungsbalken](docs/bilder/puzzle_analyse.jpg)
 
-**Drumherum**
+### Auswertung
+
+Jeder Versuch zählt für die Motive des Puzzles. Daraus rechnet der Trainer eine Elo je Motiv und zeigt sie
+in drei Reitern neben dem Brett: Status, Analyse und Langzeitauswertung.
+
+![Reiter Analyse mit dem Radar je Motiv](docs/bilder/analyse.jpg)
+
+**Analyse** – die wichtigsten Anzeigen, jede mit Bild:
+
+- [Leistung pro Motiv als Radar](docs/bilder/analyse_radar.png): Elo je Motiv und die Veränderung gegen den
+  Stand vor 30 oder 90 Tagen oder gegen den Start. Dieselben Daten gibt es [mit Motiv-Symbolen](docs/bilder/analyse_symbole.png)
+  und als Zeitraffer.
+- [Motiv-Tabelle](docs/bilder/analyse_motiv_tabelle.png): alle Motive mit Elo, Sicherheit des Werts,
+  Abstand zu „normal“ und Quote der letzten 14 Tage
+- [Zielscheibe](docs/bilder/analyse_zielscheibe.png): ein Ring je Puzzle-Stärke. Ein Motiv „sitzt“ in einem
+  Ring, sobald genug Versuche da sind und die Quote über der Schwelle liegt.
+- [Tempo & Sicherheit](docs/bilder/analyse_tempo_sicherheit.png): ordnet jedes Motiv nach Lösezeit und Quote
+  ein – sitzt, solide aber langsam, übereilt oder Baustelle
+- [Leistung nach Puzzle-Stärke und Fehlerarten](docs/bilder/analyse_quote_fehlerarten.png): Quote je
+  Rating-Band mit Zielband und Bruchkante; dazu, ob die Idee falsch war, der Gegenzug übersehen oder zu
+  schnell gezogen wurde
+- [Fehlerprofil](docs/bilder/analyse_fehlerprofil.png): Motive, die im eigenen Band unter dem Schnitt
+  liegen, und auffällige Muster
+- [Fehlerliste](docs/bilder/analyse_fehlerliste.png): offene Fehler zum Wiederholen, dazu ein Archiv
+
+| Radar je Motiv | Zielscheibe |
+|---|---|
+| [![Radar je Motiv](docs/bilder/analyse_radar.png)](docs/bilder/analyse_radar.png) | [![Zielscheibe](docs/bilder/analyse_zielscheibe.png)](docs/bilder/analyse_zielscheibe.png) |
+| **Motiv-Tabelle** | **Tempo & Sicherheit** |
+| [![Motiv-Tabelle](docs/bilder/analyse_motiv_tabelle.png)](docs/bilder/analyse_motiv_tabelle.png) | [![Tempo und Sicherheit](docs/bilder/analyse_tempo_sicherheit.png)](docs/bilder/analyse_tempo_sicherheit.png) |
+
+**Status** – Fokus-Motive, Trainingstage, Stand von heute ([Bild](docs/bilder/training.jpg))
+
+**Langzeitauswertung** – Eloentwicklung, Motive gegen normal, Leistung nach Puzzle-Stärke; freiwillig der
+Vergleich mit den eigenen Lichess-Puzzle-Versuchen
+
+![Reiter Langzeitauswertung mit der Eloentwicklung](docs/bilder/langzeit.jpg)
+
+### Drumherum
+
 - Mehrere Profile, jedes mit eigenem Fortschritt
 - 31.248 Start-Puzzles aus der Lichess-Datenbank, quer durch alle Stärken und Motive
 - Import der vollen Lichess-Datenbank und eigener PGN-Sets
@@ -65,7 +117,9 @@ Diese Teile gibt es schon in der Entwicklung, sie kommen in späteren Versionen 
 
 - **Minigames:** Endspiel gegen die Engine, Kalkulation, Eröffnung
 - **Movetrainer und Kurse:** Eröffnungsrepertoire als Karteikarten, eigene Kurs-PGNs
+  ([Vorschau](docs/bilder/movetrainer%20upcoming.png), [Varianten als Bretter](docs/bilder/Movetrainer%20Board%20View.png))
 - **Eigene Partien:** Partien von Lichess und chess.com analysieren, Puzzles aus den eigenen Fehlern
+  ([Vorschau](docs/bilder/Partien%20Analyse%20upcoming.png))
 - **Maia:** Einordnung, ob eine verpasste Taktik auf dem eigenen Niveau zu finden war
 - **Coach mit Sprachmodell:** die Erklärtexte auf Wunsch von einem Sprachmodell formulieren lassen
 - **Bericht:** die Gesamtansicht der Langzeitauswertung in neuer Anordnung
